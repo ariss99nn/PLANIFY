@@ -1,0 +1,44 @@
+// lib/core/widgets/widgets.dart
+
+export 'cyber_scaffold.dart';
+export 'cyber_home_back_button.dart';
+export 'cyber_page_wrapper.dart';
+export 'cyber_hero_logo.dart';
+export 'cyber_icon_hero.dart';
+export 'cyber_card.dart';
+export 'cyber_divider_label.dart';
+export 'cyber_button.dart';
+export 'cyber_snackbar.dart';
+export 'cyber_avatar_picker.dart';
+export 'cyber_dialog.dart';
+export 'cyber_delete_flow.dart';
+export 'cyber_email_chip.dart';
+export 'cyber_profile_avatar.dart';
+export 'cyber_role_badge.dart';
+export 'cyber_warning_badge.dart';
+export 'cyber_info_row.dart';
+export 'cyber_edit_avatar.dart';
+export 'cyber_email_change_dialog.dart';
+export 'cyber_search_bar.dart';
+export 'cyber_status_badge.dart';
+export 'cyber_section_label.dart';
+export 'cyber_empty_view.dart';
+export 'cyber_error_view.dart';
+export 'cyber_estado_badge.dart';
+export 'cyber_detail_grid.dart';
+export 'cyber_info_list.dart';
+export 'cyber_field_label.dart';
+export 'cyber_error_banner.dart';
+export 'cyber_image_picker_field.dart';
+export 'cyber_action_button.dart';
+export 'cyber_square_thumb.dart';
+// MODIFICACIÓN (Módulo 6 - Analítica): gráficos reutilizables en Flutter
+// puro (sin dependencias nuevas de charts).
+export 'cyber_bar_chart.dart';
+export 'cyber_pie_chart.dart';
+export 'cyber_line_chart.dart';
+export 'cyber_dropdown_filter.dart';
+export 'cyber_crud_list_scaffold.dart';
+export 'cyber_loading_view.dart';
+export 'common/status_chip.dart';
+export 'common/state_views.dart';
