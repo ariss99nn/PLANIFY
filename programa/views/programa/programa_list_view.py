@@ -21,9 +21,15 @@ class ProgramaListView(ProgramaBaseView):
             return base_qs.all()
 
         if user.rol == User.Rol.ESTUDIANTE:
-            programa_ids = Ficha.objects.filter(
-                estado=Ficha.Estado.ACTIVA,
-            ).values_list('version__programa_id', flat=True).distinct()
+            # MODIFICACIÓN (Módulo 8 - Competencias, mismo fix aplicado a
+            # programa): antes traía los programas de CUALQUIER ficha
+            # activa del SENA, no solo la del estudiante. Se acota a la
+            # ficha activa en la que el estudiante está realmente
+            # inscrito, vía FichaEstudiante.
+            from ficha.models.ficha_estudiante_model import FichaEstudiante
+            programa_ids = FichaEstudiante.objects.filter(
+                estudiante=user, activo=True, ficha__estado=Ficha.Estado.ACTIVA,
+            ).values_list('ficha__version__programa_id', flat=True).distinct()
             return base_qs.filter(pk__in=programa_ids)
 
         return Programa.objects.none()

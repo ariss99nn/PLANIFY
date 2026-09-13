@@ -42,9 +42,19 @@ class AsignaturaListView(CompetenciaBaseView):
             ).distinct()
 
         if user.rol == User.Rol.ESTUDIANTE:
-            modulo_ids = Ficha.objects.filter(
-                estado=Ficha.Estado.ACTIVA,
-            ).values_list('version__modulos__id', flat=True).distinct()
+            # MODIFICACIÓN (Módulo 8 - Competencias): antes esto traía los
+            # módulos de CUALQUIER ficha activa del SENA, no solo la del
+            # estudiante — contradice el docstring de
+            # `CanManageCompetencia` ("estudiantes ven RAPs de su
+            # carrera") y expone asignaturas de programas en los que el
+            # estudiante no está inscrito. Se acota a la ficha activa en
+            # la que el estudiante está realmente inscrito, vía
+            # `FichaEstudiante` (mismo patrón que ya usa `ficha` para
+            # resolver la ficha propia de un estudiante).
+            from ficha.models.ficha_estudiante_model import FichaEstudiante
+            modulo_ids = FichaEstudiante.objects.filter(
+                estudiante=user, activo=True, ficha__estado=Ficha.Estado.ACTIVA,
+            ).values_list('ficha__version__modulos__id', flat=True).distinct()
             return qs.filter(modulo_id__in=modulo_ids)
 
         return qs.none()

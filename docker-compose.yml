@@ -22,20 +22,10 @@ services:
       timeout: 5s
       retries: 5
 
-  # ── Redis (broker Celery + caché) ────────────────────────────
-  redis:
-    image: redis:7-alpine
-    restart: always
-    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-
   # ── Django (WSGI con Gunicorn) ───────────────────────────────
+  # NOTA: sin Celery ni Redis — las tareas periódicas las dispara
+  # un scheduler externo (cron-job.org / GitHub Actions) contra
+  # /api/internal/cron/<task>/ (ver core/views/cron_view.py).
   web:
     build: .
     restart: always
@@ -51,42 +41,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     volumes:
       - media_files:/app/media
       - static_files:/app/static
 
-  # ── Celery Worker ───────────────────────────────────────────
-  celery_worker:
-    build: .
-    restart: always
-    command: celery -A core worker -l warning --concurrency=4
-    env_file: .env
-    environment:
-      DJANGO_ENV: production
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  # ── Celery Beat (tareas programadas) ───────────────────────
-  celery_beat:
-    build: .
-    restart: always
-    command: celery -A core beat -l warning --scheduler django_celery_beat.schedulers:DatabaseScheduler
-    env_file: .env
-    environment:
-      DJANGO_ENV: production
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
 volumes:
   postgres_data:
-  redis_data:
   media_files:
   static_files:

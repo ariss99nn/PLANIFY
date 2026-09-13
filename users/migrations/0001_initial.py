@@ -3,7 +3,7 @@
 import django.contrib.auth.models
 import django.db.models.deletion
 import django.utils.timezone
-import users.validators
+import core.shared.validators
 import uuid
 from django.conf import settings
 from django.db import migrations, models
@@ -35,7 +35,7 @@ class Migration(migrations.Migration):
                 ('email_verificado', models.BooleanField(default=False)),
                 ('rol', models.CharField(choices=[('ADMINISTRATIVO', 'Administrativo'), ('COORDINADOR', 'Coordinación'), ('DOCENTE', 'Docente'), ('ESTUDIANTE', 'Estudiante')], default='ESTUDIANTE', max_length=20)),
                 ('is_active', models.BooleanField(default=False)),
-                ('imagen', models.ImageField(blank=True, null=True, upload_to='usuarios/', validators=[users.validators.validate_imagen])),
+                ('imagen', models.ImageField(blank=True, null=True, upload_to='usuarios/', validators=[core.shared.validators.validate_imagen])),
                 ('fecha_creacion', models.DateTimeField(auto_now_add=True)),
                 ('fecha_modificacion', models.DateTimeField(auto_now=True)),
                 ('groups', models.ManyToManyField(blank=True, help_text='The groups this user belongs to. A user will get all permissions granted to each of their groups.', related_name='user_set', related_query_name='user', to='auth.group', verbose_name='groups')),

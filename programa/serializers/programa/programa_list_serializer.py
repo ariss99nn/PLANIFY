@@ -17,6 +17,7 @@ class ProgramaListSerializer(serializers.ModelSerializer):
     total_horas = serializers.IntegerField(read_only=True)
     total_versiones = serializers.SerializerMethodField()
     trimestres_formacion_totales = serializers.IntegerField(read_only=True)
+    duracion_estimada_meses = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Programa
@@ -25,7 +26,7 @@ class ProgramaListSerializer(serializers.ModelSerializer):
             'estado', 'estado_display',
             'tipo_formacion', 'tipo_formacion_display',
             'horas_lectivas', 'horas_practicas', 'total_horas',
-            'trimestres_formacion_totales',
+            'trimestres_formacion_totales', 'duracion_estimada_meses',
             'total_versiones',
         ]
 

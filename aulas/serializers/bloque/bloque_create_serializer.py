@@ -1,16 +1,35 @@
 import copy
+from django.db import IntegrityError, transaction
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from aulas.models.bloque_model import Bloque
 
 
 class BloqueCreateSerializer(serializers.ModelSerializer):
+    # El código se autogenera a partir del nombre (ver Bloque.generar_codigo),
+    # no se recibe del cliente.
+    codigo = serializers.CharField(read_only=True)
+
     class Meta:
         model  = Bloque
         fields = [
-            'nombre', 'pisos', 'capacidad_maxima',
+            'nombre', 'codigo', 'pisos', 'capacidad_maxima',
             'estado', 'descripcion', 'imagen',
         ]
+
+    def create(self, validated_data):
+        # Reintenta ante una colisión de códigos por creación concurrente
+        # (Bloque.generar_codigo no bloquea la tabla; el unique constraint
+        # de la BD es la última línea de defensa).
+        for intento in range(5):
+            validated_data['codigo'] = Bloque.generar_codigo(validated_data['nombre'])
+            try:
+                with transaction.atomic():
+                    return super().create(validated_data)
+            except IntegrityError:
+                if intento == 4:
+                    raise
+                continue
 
     def validate_capacidad_maxima(self, value):
         if value <= 0:

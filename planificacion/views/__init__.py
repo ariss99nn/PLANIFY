@@ -6,6 +6,7 @@ from planificacion.views.plan_trimestral_view import (
     PlanTrimestralUpdateView,
     PlanTrimestralCambiarEstadoView,
     GenerarHorarioView,
+    RegenerarHorarioView,
     GenerarPlanAutomaticoView,
 )
 from planificacion.views.item_plan_view import (
@@ -25,6 +26,7 @@ __all__ = [
     'PlanTrimestralUpdateView',
     'PlanTrimestralCambiarEstadoView',
     'GenerarHorarioView',
+    'RegenerarHorarioView',
     'GenerarPlanAutomaticoView',
     'ItemPlanListView',
     'ItemPlanCreateView',

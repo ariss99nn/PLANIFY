@@ -18,6 +18,13 @@ ALLOWED_TASKS = {
     'conflictos-aulas':        'detectar_conflictos_aulas',
     'reindexar-chatbot':       'reindexar_chatbot',
     'procesar-pendientes':     'procesar_pendientes',
+    # MODIFICACIÓN (Módulo 1 - Fichas): avance automático de trimestre y
+    # transición Lectiva -> Productiva. Ver ficha/tasks/ficha_task.py.
+    'avanzar-fichas':          'avanzar_fichas',
+    # MODIFICACIÓN (Módulo usuarios - Permisos temporales): revoca solas
+    # las asignaciones individuales de permiso que ya vencieron. Ver
+    # users/tasks/permisos_task.py.
+    'revocar-permisos':        'revocar_permisos_expirados',
 }
 
 

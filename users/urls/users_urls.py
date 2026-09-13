@@ -20,6 +20,12 @@ from users.views.user import (
     UserRetrieveUpdateView,
     UserDesactivateView,
     UserActivateView,
+    UserDeleteView,
+)
+from users.views.asignacion_permiso_view import (
+    AsignacionPermisoListCreateView,
+    AsignacionPermisoRevocarView,
+    PermisosAsignablesView,
 )
 
 # =============================================================================
@@ -62,4 +68,22 @@ user_urlpatterns = [
     path('<int:pk>/rol/',            UserRetrieveUpdateView.as_view(),    {'action': 'rol'},   name='user-change-role'),
     path('<int:pk>/deactivate/',     UserDesactivateView.as_view(),                            name='user-deactivate'),
     path('<int:pk>/activate/',       UserActivateView.as_view(),                              name='user-activate'),
+    path('<int:pk>/eliminar/',       UserDeleteView.as_view(),                                name='user-delete'),
+
+    # Panel de asignación de permisos temporales (casos especiales/fortuitos)
+    path(
+        'permisos-disponibles/',
+        PermisosAsignablesView.as_view(),
+        name='permisos-disponibles',
+    ),
+    path(
+        'permisos-temporales/',
+        AsignacionPermisoListCreateView.as_view(),
+        name='permiso-temporal-list-create',
+    ),
+    path(
+        'permisos-temporales/<int:pk>/revocar/',
+        AsignacionPermisoRevocarView.as_view(),
+        name='permiso-temporal-revocar',
+    ),
 ]

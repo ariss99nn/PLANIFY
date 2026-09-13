@@ -1,7 +1,6 @@
 # reportes/tasks/reportes_tasks.py
 import logging
 
-from celery import shared_task
 from django.core.files.base import ContentFile
 
 logger = logging.getLogger(__name__)
@@ -10,12 +9,14 @@ logger = logging.getLogger(__name__)
 RETENCION_DIAS_REPORTES = 90
 
 
-@shared_task(bind=True)
-def generar_reporte(self, reporte_id: int):
+def generar_reporte(reporte_id: int):
     """
     Genera PDF y Excel para un ReporteGenerado ya creado en BD.
-    El registro se crea en la vista (estado=PENDIENTE) antes de
-    despachar esta tarea; aquí solo se procesa y se adjuntan archivos.
+    El registro se crea en la vista (estado=PENDIENTE); esta función se
+    invoca directamente y de forma síncrona desde ahí (sin Celery/broker,
+    siguiendo el patrón del resto del proyecto: cron externo + comandos de
+    management para todo lo periódico, y llamada directa para lo que se
+    dispara bajo demanda dentro del propio request).
     """
     from reportes.models.reporte_generado_model import ReporteGenerado
     from reportes.services.reporte_factory import ReporteFactory
@@ -53,7 +54,6 @@ def generar_reporte(self, reporte_id: int):
         reporte.save(update_fields=['estado', 'error_mensaje', 'updated_at'])
 
 
-@shared_task
 def limpiar_reportes_antiguos():
     """
     Purga archivos (PDF/Excel) de reportes con más de

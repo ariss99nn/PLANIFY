@@ -1,7 +1,6 @@
 # reportes/views/reporte_solicitar_view.py
 import logging
 
-from kombu.exceptions import OperationalError as KombuOperationalError
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -39,50 +38,17 @@ class SolicitarReporteView(APIView):
             usuario=request.user,
         )
 
-        # IMPORTANTE — corrección de bug crítico: `generar_reporte.delay(...)`
-        # publica el mensaje en el broker (Redis) de forma síncrona. Si Redis
-        # o el worker de Celery no están disponibles, kombu lanza una
-        # excepción de conexión que no es un ApiException/DRF exception, así
-        # que Django la devuelve como una página HTML de error 500. El
-        # frontend detecta que la respuesta no es JSON y muestra
-        # "Respuesta inesperada del servidor: no es JSON" — este era el
-        # origen real de que el módulo de reportes "no funcionara". Ahora se
-        # captura el fallo de despacho, se marca el reporte como ERROR en
-        # BD (en vez de dejarlo huérfano en PENDIENTE) y se responde con un
-        # JSON 503 claro y accionable.
-        try:
-            task = generar_reporte.delay(reporte_id=reporte.pk)
-        except KombuOperationalError as exc:
-            logger.error(
-                'No se pudo despachar la tarea de reporte %s: %s',
-                reporte.pk, exc,
-            )
-            reporte.estado = ReporteGenerado.EstadoReporte.ERROR
-            reporte.error_mensaje = (
-                'No se pudo conectar con el servicio de generación de '
-                'reportes (Celery/Redis). Contacta al administrador del '
-                'sistema.'
-            )
-            reporte.save(update_fields=['estado', 'error_mensaje', 'updated_at'])
-            return Response(
-                {
-                    'detail': (
-                        'El servicio de generación de reportes no está '
-                        'disponible en este momento. Intenta de nuevo en '
-                        'unos minutos.'
-                    ),
-                    'reporte_id': reporte.pk,
-                    'code': 'report_worker_unavailable',
-                },
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-
-        reporte.tarea_id = task.id
-        reporte.save(update_fields=['tarea_id', 'updated_at'])
+        # El proyecto no usa Celery/Redis (solo cron externo + management
+        # commands para lo periódico) -- la generación de PDF/Excel se
+        # dispara bajo demanda, así que se ejecuta directa y síncronamente
+        # dentro del propio request. `generar_reporte` ya captura sus
+        # propios errores y marca estado=ERROR en BD si algo falla.
+        generar_reporte(reporte_id=reporte.pk)
+        reporte.refresh_from_db()
 
         return Response(
             ReporteGeneradoListSerializer(reporte, context={'request': request}).data,
-            status=status.HTTP_202_ACCEPTED,
+            status=status.HTTP_201_CREATED,
         )
 
 

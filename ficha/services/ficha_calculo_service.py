@@ -285,3 +285,56 @@ def calendario_trimestres_productivos(fecha_inicio, version, cadena_formacion):
         })
         cursor = fin + timedelta(days=1)
     return calendario
+
+
+# MODIFICACIÓN (Módulo 1 - Fichas): antes `codigo_ficha` se pedía como
+# campo de texto libre al usuario (tanto en `FichaCreateSerializer` como
+# en el formulario de Flutter), con `unique=True` en la BD como única red
+# de seguridad. El módulo pide explícitamente que se genere solo,
+# siguiendo el patrón numérico del SENA (ej. 366478, 366572) y sin
+# duplicados. Se implementa como un secuencial numérico de 6 dígitos: se
+# toma el código numérico más alto ya usado y se incrementa, con
+# reintentos ante colisión (defensivo — el `unique=True` del modelo ya
+# lo garantiza a nivel de BD, esto solo evita que una carrera de
+# condición haga fallar la petición con un IntegrityError feo).
+CODIGO_FICHA_BASE = 300000
+
+
+def generar_codigo_ficha():
+    """
+    Genera el siguiente código de ficha disponible, siguiendo el patrón
+    numérico de 6 dígitos usado por el SENA. Ignora códigos históricos que
+    no sean puramente numéricos (por si alguna ficha antigua se creó con
+    un código manual no estándar) para no romper el secuencial.
+    """
+    from ficha.models.ficha_model import Ficha
+
+    codigos_numericos = (
+        Ficha.objects
+        .filter(codigo_ficha__regex=r'^\d+$')
+        .values_list('codigo_ficha', flat=True)
+    )
+    ultimo = max((int(c) for c in codigos_numericos), default=0)
+    siguiente = max(ultimo, CODIGO_FICHA_BASE - 1) + 1
+    return str(siguiente)
+
+
+def generar_codigo_ficha_unico(intentos=5):
+    """
+    Igual que `generar_codigo_ficha`, pero verificando disponibilidad real
+    contra la BD y reintentando si hay colisión (condición de carrera
+    entre el cálculo y el `save()` de otra petición concurrente). El
+    `unique=True` del modelo sigue siendo la garantía final; esto solo
+    reduce la probabilidad de que el usuario vea un error de validación
+    por una colisión que, en la práctica, es evitable reintentando.
+    """
+    from ficha.models.ficha_model import Ficha
+
+    for _ in range(intentos):
+        codigo = generar_codigo_ficha()
+        if not Ficha.objects.filter(codigo_ficha=codigo).exists():
+            return codigo
+    # Última red de seguridad, extremadamente improbable de alcanzar.
+    raise ValidationError(
+        'No se pudo generar un código de ficha único, intenta de nuevo.'
+    )

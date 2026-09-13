@@ -172,6 +172,48 @@ class GenerarHorarioView(PlanificacionBaseView):
         return Response(resultado, status=status.HTTP_201_CREATED)
 
 
+class RegenerarHorarioView(PlanificacionBaseView):
+    """
+    POST /api/planes/{id}/regenerar-horario/
+
+    MODIFICACIÓN (bhorario/planificación): `HorarioGeneratorService.generar()`
+    ya rechazaba regenerar un horario existente con un ValueError que
+    literalmente decía "Use el endpoint /regenerar-horario/ para borrar y
+    regenerar" — pero ese endpoint nunca se había implementado. Un
+    coordinador que necesitara reintentar (p.ej. después de agregar más
+    aulas o corregir la disponibilidad de un docente) quedaba sin salida.
+
+    Borra los BloqueCompetencia y BloqueHorario existentes de la ficha
+    (en ese orden: BloqueCompetencia.bloque es on_delete=PROTECT) y vuelve
+    a generar desde cero. Exclusivo para COORDINADOR y ADMINISTRATIVO.
+    """
+    permission_classes = [IsAuthenticated, CanApprovePlan]
+
+    def post(self, request, pk):
+        from django.db import transaction
+        from bhorario.models.bloque_horario_model import BloqueHorario
+        from planificacion.models.bloque_competencia_model import BloqueCompetencia
+
+        plan, error = self.get_plan_or_404(pk)
+        if error:
+            return error
+
+        if plan.estado != PlanTrimestral.EstadoPlan.APROBADO:
+            return Response(
+                {'detail': 'El plan debe estar en estado APROBADO para generar horarios.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            BloqueCompetencia.objects.filter(
+                item_plan__plan=plan,
+            ).delete()
+            BloqueHorario.objects.filter(ficha=plan.ficha).delete()
+            resultado = HorarioGeneratorService(plan).generar()
+
+        return Response(resultado, status=status.HTTP_201_CREATED)
+
+
 class GenerarPlanAutomaticoView(PlanificacionBaseView):
     """
     POST /api/planes/generar-automatico/

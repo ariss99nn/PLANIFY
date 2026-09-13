@@ -47,9 +47,13 @@ class CompetenciaDetailView(CompetenciaBaseView):
                 )
 
         if user.rol == User.Rol.ESTUDIANTE:
-            tiene_ficha = Ficha.objects.filter(
-                estado=Ficha.Estado.ACTIVA,
-                version__modulos=competencia.asignatura.modulo,
+            # MODIFICACIÓN (Módulo 8 - Competencias): ver mismo fix en
+            # AsignaturaDetailView.
+            from ficha.models.ficha_estudiante_model import FichaEstudiante
+            tiene_ficha = FichaEstudiante.objects.filter(
+                estudiante=user, activo=True,
+                ficha__estado=Ficha.Estado.ACTIVA,
+                ficha__version__modulos=competencia.asignatura.modulo,
             ).exists()
             if not tiene_ficha:
                 return Response(

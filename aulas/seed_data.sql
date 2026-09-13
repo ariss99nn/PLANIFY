@@ -2,13 +2,13 @@
 -- Requires no prior app seed, but should run before bhorario and alertas.
 BEGIN;
 
-INSERT INTO aulas_bloque (id, nombre, pisos, capacidad_maxima, estado, descripcion, imagen)
+INSERT INTO aulas_bloque (id, nombre, codigo, pisos, capacidad_maxima, estado, descripcion, imagen)
 VALUES
-(1, 'Bloque A', 3, 120, 'ACT', 'Bloque principal del campus.', NULL),
-(2, 'Bloque B', 4, 160, 'ACT', 'Bloque de laboratorio.', NULL),
-(3, 'Bloque C', 2, 80, 'ACT', 'Bloque de aulas teóricas.', NULL),
-(4, 'Bloque D', 1, 40, 'MANT', 'Bloque en mantenimiento.', NULL),
-(5, 'Bloque E', 2, 60, 'ACT', 'Bloque de apoyo administrativo.', NULL);
+(1, 'Bloque A', 'A', 3, 120, 'ACT', 'Bloque principal del campus.', NULL),
+(2, 'Bloque B', 'B', 4, 160, 'ACT', 'Bloque de laboratorio.', NULL),
+(3, 'Bloque C', 'C', 2, 80, 'ACT', 'Bloque de aulas teóricas.', NULL),
+(4, 'Bloque D', 'D', 1, 40, 'MANT', 'Bloque en mantenimiento.', NULL),
+(5, 'Bloque E', 'E', 2, 60, 'ACT', 'Bloque de apoyo administrativo.', NULL);
 
 INSERT INTO aulas_equipamiento (id, nombre, descripcion, cantidad, numero_serie, fecha_adquisicion, estado, imagen)
 VALUES
@@ -33,5 +33,19 @@ VALUES
 (2, 2),
 (3, 3),
 (5, 5);
+
+-- MODIFICACIÓN: las filas de arriba se insertan con id EXPLÍCITO vía SQL
+-- crudo, sin pasar por el ORM de Django -- eso significa que la secuencia
+-- (SERIAL) de cada tabla NUNCA se entera de que esos ids ya están usados.
+-- Sin este bloque, el primer INSERT hecho luego por Django (crear un
+-- registro real desde la API) intenta reusar id=1 y choca con la fila
+-- sembrada -> IntegrityError 'duplicate key value violates unique
+-- constraint' (el frontend lo muestra como "El registro entra en
+-- conflicto con datos existentes"). Se sincroniza cada secuencia al
+-- máximo id realmente insertado antes de aplicar el seed a otra base.
+
+SELECT setval(pg_get_serial_sequence('aulas_bloque', 'id'), COALESCE((SELECT MAX(id) FROM aulas_bloque), 1), true);
+SELECT setval(pg_get_serial_sequence('aulas_equipamiento', 'id'), COALESCE((SELECT MAX(id) FROM aulas_equipamiento), 1), true);
+SELECT setval(pg_get_serial_sequence('aulas_aula', 'id'), COALESCE((SELECT MAX(id) FROM aulas_aula), 1), true);
 
 COMMIT;

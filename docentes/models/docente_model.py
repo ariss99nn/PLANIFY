@@ -2,7 +2,7 @@
 from django.db import models
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from users.validators import validate_imagen
+from core.shared.validators import validate_imagen
 
 class Docente(models.Model):
     user = models.OneToOneField(

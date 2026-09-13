@@ -14,5 +14,7 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
         fields = (
             'nombre',
             'apellido',
+            'telefono',
+            'direccion',
             'imagen',
         )

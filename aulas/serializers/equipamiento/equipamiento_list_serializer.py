@@ -7,4 +7,4 @@ class EquipamientoListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model  = Equipamiento
-        fields = ['id', 'nombre', 'cantidad', 'estado', 'estado_display']
+        fields = ['id', 'nombre', 'cantidad', 'estado', 'estado_display', 'imagen']

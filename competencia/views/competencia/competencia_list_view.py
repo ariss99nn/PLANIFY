@@ -48,9 +48,13 @@ class CompetenciaListView(CompetenciaBaseView):
             ).distinct()
 
         if user.rol == User.Rol.ESTUDIANTE:
-            modulo_ids = Ficha.objects.filter(
-                estado=Ficha.Estado.ACTIVA,
-            ).values_list('version__modulos__id', flat=True).distinct()
+            # MODIFICACIÓN (Módulo 8 - Competencias): ver mismo fix en
+            # AsignaturaListView — se acota a la ficha propia del
+            # estudiante en vez de cualquier ficha activa del SENA.
+            from ficha.models.ficha_estudiante_model import FichaEstudiante
+            modulo_ids = FichaEstudiante.objects.filter(
+                estudiante=user, activo=True, ficha__estado=Ficha.Estado.ACTIVA,
+            ).values_list('ficha__version__modulos__id', flat=True).distinct()
             return qs.filter(
                 transversales | Q(asignatura__modulo_id__in=modulo_ids)
             ).distinct()

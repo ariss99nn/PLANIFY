@@ -1,6 +1,6 @@
 from django.db import models
 from django.core.exceptions import ValidationError
-from users.validators import validate_imagen_5mb
+from core.shared.validators import validate_imagen_5mb
 
 
 class Equipamiento(models.Model):

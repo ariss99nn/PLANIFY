@@ -250,12 +250,28 @@ class ExportacionService:
 
     @staticmethod
     def exportar_competencias(filtros: dict) -> tuple:
-        """NUEVO: exporta competencias y sus RAPs por programa."""
+        """
+        Exporta competencias y sus RAPs por programa.
+
+        CORRECCIÓN: esta implementación tenía los mismos 3 bugs que ya se
+        habían corregido en reportes/services/generators/competencia_generator.py
+        pero que nunca se replicaron aquí -- por eso el módulo de
+        Exportación (incluida la "Base de datos completa", que exporta
+        COMPETENCIAS junto con todo lo demás) siempre fallaba con 500:
+          - related_name real del RAP hacia Competencia es `resultados`,
+            no `resultados_aprendizaje`.
+          - `Competencia.horas_totales` no existe; el campo real es la
+            property `horas_estimadas`.
+          - Las competencias TRANSVERSAL tienen `asignatura=None` por
+            diseño (son del centro, no de un módulo/programa puntual);
+            acceder a `c.asignatura.modulo...` sin comprobar antes
+            revienta apenas el queryset trae una transversal.
+        """
         from competencia.models.competencia_model import Competencia
 
         qs = Competencia.objects.select_related(
             'asignatura__modulo__version__programa'
-        ).prefetch_related('resultados_aprendizaje')
+        ).prefetch_related('resultados')
 
         if filtros.get('programa_id'):
             qs = qs.filter(
@@ -266,18 +282,23 @@ class ExportacionService:
             'programa', 'modulo', 'asignatura',
             'competencia', 'tipo', 'horas', 'num_raps',
         ]
-        rows = [
-            [
-                c.asignatura.modulo.version.programa.nombre,
-                c.asignatura.modulo.nombre,
-                c.asignatura.nombre,
-                c.descripcion,
+        rows = []
+        for c in qs:
+            if c.tipo == c.TipoCompetencia.TRANSVERSAL:
+                programa = modulo = asignatura = 'Transversal (centro)'
+            else:
+                programa   = c.asignatura.modulo.version.programa.nombre
+                modulo     = c.asignatura.modulo.nombre
+                asignatura = c.asignatura.nombre
+            rows.append([
+                programa,
+                modulo,
+                asignatura,
+                c.nombre,
                 c.get_tipo_display(),
-                c.horas_totales,
-                c.resultados_aprendizaje.count(),
-            ]
-            for c in qs
-        ]
+                c.horas_estimadas,
+                c.resultados.count(),
+            ])
         return headers, rows
 
     @staticmethod

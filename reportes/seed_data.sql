@@ -18,4 +18,17 @@ VALUES
 (4, 'COMPETENCIAS', 'ERROR', '{}', 4, 'task-report-4', NULL, NULL, 'Error al generar el archivo.', '2026-06-01 16:45:00', '2026-06-01 16:45:00'),
 (5, 'AULAS', 'LISTO', '{}', 5, 'task-report-5', 'reportes/pdf/reporte_5.pdf', 'reportes/excel/reporte_5.xlsx', '', '2026-06-01 16:50:00', '2026-06-01 16:50:00');
 
+-- MODIFICACIÓN: las filas de arriba se insertan con id EXPLÍCITO vía SQL
+-- crudo, sin pasar por el ORM de Django -- eso significa que la secuencia
+-- (SERIAL) de cada tabla NUNCA se entera de que esos ids ya están usados.
+-- Sin este bloque, el primer INSERT hecho luego por Django (crear un
+-- registro real desde la API) intenta reusar id=1 y choca con la fila
+-- sembrada -> IntegrityError 'duplicate key value violates unique
+-- constraint' (el frontend lo muestra como "El registro entra en
+-- conflicto con datos existentes"). Se sincroniza cada secuencia al
+-- máximo id realmente insertado antes de aplicar el seed a otra base.
+
+SELECT setval(pg_get_serial_sequence('reportes_novedad', 'id'), COALESCE((SELECT MAX(id) FROM reportes_novedad), 1), true);
+SELECT setval(pg_get_serial_sequence('reportes_reportegenerado', 'id'), COALESCE((SELECT MAX(id) FROM reportes_reportegenerado), 1), true);
+
 COMMIT;

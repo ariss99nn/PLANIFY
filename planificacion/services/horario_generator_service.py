@@ -83,11 +83,19 @@ class HorarioGeneratorService:
 
     def _buscar_aula_disponible(self, dia: str, h_inicio: time, h_fin: time):
         """
-        Busca la primera Aula activa con la jornada correcta
-        que no tenga ningún BloqueHorario en el slot pedido.
+        Busca la primera Aula activa, con capacidad suficiente para la
+        ficha, que no tenga ningún BloqueHorario en el slot pedido.
+        Ordenada de menor a mayor capacidad para no reservar un aula
+        grande de más cuando una más chica ya alcanza.
 
-        Bug #2 RESUELTO: el generador original no asignaba aula,
-        creando bloques con aula=null.
+        MODIFICACIÓN: el filtro `jornada=self.jornada` de esta consulta
+        era un bug crítico — `Aula` no tiene (ni tiene por qué tener) un
+        campo `jornada`; un aula es un espacio físico, la jornada es una
+        propiedad de la ficha/bloque, no del salón. Esto hacía que
+        CUALQUIER llamado a `generar()` reventara inmediatamente con
+        `FieldError: Cannot resolve keyword 'jornada' into field` — el
+        generador de horarios estaba 100% caído en producción, sin
+        ninguna cobertura de tests que lo detectara.
         """
         from aulas.models.aula_model import Aula
 
@@ -100,10 +108,13 @@ class HorarioGeneratorService:
             ).values_list('aula_id', flat=True)
         )
 
+        cupo = self.plan.ficha.numero_estudiantes_real or self.plan.ficha.numero_estudiantes_estimado
+
         return (
             Aula.objects
-            .filter(estado=Aula.Estado.ACTIVA, jornada=self.jornada)
+            .filter(estado=Aula.Estado.ACTIVA, capacidad__gte=cupo)
             .exclude(pk__in=ocupadas)
+            .order_by('capacidad')
             .first()
         )
 
@@ -127,9 +138,9 @@ class HorarioGeneratorService:
         ).count()
         if existentes > 0:
             raise ValueError(
-                f'Ya existen {existentes} bloques para la ficha '
-                f'"{self.plan.ficha}". '
-                'Use el endpoint /regenerar-horario/ para borrar y regenerar.'
+                f'Ya existen {existentes} bloques de horario para la ficha '
+                f'"{self.plan.ficha}". Para reemplazarlos, usa la opción '
+                f'"Regenerar horario".'
             )
 
         items = self.plan.items.select_related(

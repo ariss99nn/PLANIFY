@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from aulas.models.bloque_model import Bloque
+from aulas.models.aula_model import Aula
 
 
 class BloqueDetailSerializer(serializers.ModelSerializer):
@@ -8,16 +9,20 @@ class BloqueDetailSerializer(serializers.ModelSerializer):
 
    # se usa el valor anotado; si no, cae a la query (retrocompatible).
     total_aulas = serializers.SerializerMethodField()
+    siguiente_codigo_aula = serializers.SerializerMethodField()
 
     class Meta:
         model  = Bloque
         fields = [
-            'id', 'nombre', 'pisos', 'capacidad_maxima',
+            'id', 'nombre', 'codigo', 'pisos', 'capacidad_maxima',
             'estado', 'estado_display',
-            'descripcion', 'imagen', 'total_aulas',
+            'descripcion', 'imagen', 'total_aulas', 'siguiente_codigo_aula',
         ]
 
     def get_total_aulas(self, obj):
         if hasattr(obj, 'total_aulas'):
             return obj.total_aulas
         return obj.aulas.count()
+
+    def get_siguiente_codigo_aula(self, obj):
+        return Aula.generar_siguiente_codigo(obj)

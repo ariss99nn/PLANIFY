@@ -21,7 +21,7 @@ RUN pip install --upgrade pip && pip install -r requirements_prod.txt
 COPY . .
 
 # ── Permisos scripts ──────────────────────────────────────────
-RUN chmod +x scripts/start.sh scripts/worker.sh scripts/beat.sh
+RUN chmod +x scripts/start.sh
 
 RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 RUN chown -R appuser:appgroup /app

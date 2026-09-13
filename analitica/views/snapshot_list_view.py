@@ -13,21 +13,28 @@ from analitica.serializers.snapshot_serializer import AnaliticaSnapshotSerialize
 
 class SnapshotListView(APIView):
     """
-    GET /api/analitica/snapshots/?limite=30&programa=<id>
+    GET /api/analitica/snapshots/?limite=30&programa=<id>&fecha_desde=&fecha_hasta=
 
     Historial paginado de snapshots — solo gestión.
 
     Parámetros:
-      ?limite=<int>    Máximo de snapshots (1–100, default 30).
-      ?programa=<int>  Filtra snapshots donde participa el programa y
-                       devuelve solo el detalle de ese programa en cada
-                       snapshot. Útil para graficar la evolución de un
-                       programa en el tiempo. Sin este parámetro se
-                       devuelve el breakdown completo de cada snapshot.
+      ?limite=<int>       Máximo de snapshots (1–100, default 30).
+      ?programa=<int>     Filtra snapshots donde participa el programa y
+                          devuelve solo el detalle de ese programa en cada
+                          snapshot. Útil para graficar la evolución de un
+                          programa en el tiempo. Sin este parámetro se
+                          devuelve el breakdown completo de cada snapshot.
+      ?fecha_desde=<date> MODIFICACIÓN (Módulo 6 - Analítica): análisis por
+      ?fecha_hasta=<date> rango de fechas — antes no existía ningún filtro
+                          temporal, solo "traer los N más recientes".
+                          Formato ISO (YYYY-MM-DD). Se puede usar junto
+                          con `programa` y/o `limite`.
     """
     permission_classes = [IsAuthenticated, CanViewAnalitica]
 
     def get(self, request):
+        from datetime import date as date_cls
+
         # ── Validar `limite` ─────────────────────────────────────────────────
         try:
             limite = int(request.query_params.get('limite', 30))
@@ -54,6 +61,28 @@ class SnapshotListView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
+        # ── Validar `fecha_desde` / `fecha_hasta` ────────────────────────────
+        fecha_desde = fecha_hasta = None
+        for param, attr in (('fecha_desde', 'fecha_desde'), ('fecha_hasta', 'fecha_hasta')):
+            raw = request.query_params.get(param)
+            if raw:
+                try:
+                    parsed = date_cls.fromisoformat(raw)
+                except ValueError:
+                    return Response(
+                        {param: 'Formato inválido, usa YYYY-MM-DD.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if attr == 'fecha_desde':
+                    fecha_desde = parsed
+                else:
+                    fecha_hasta = parsed
+        if fecha_desde and fecha_hasta and fecha_desde > fecha_hasta:
+            return Response(
+                {'fecha_desde': 'Debe ser anterior o igual a fecha_hasta.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         # ── Construir queryset ───────────────────────────────────────────────
         if programa_id:
             # Solo el SnapshotPrograma del programa solicitado en cada snapshot
@@ -78,6 +107,11 @@ class SnapshotListView(APIView):
                 .prefetch_related(Prefetch('programas', queryset=prefetch_qs))
                 .order_by('-fecha')
             )
+
+        if fecha_desde:
+            qs = qs.filter(fecha__gte=fecha_desde)
+        if fecha_hasta:
+            qs = qs.filter(fecha__lte=fecha_hasta)
 
         snapshots = list(qs[:limite])
         return Response(AnaliticaSnapshotSerializer(snapshots, many=True).data)

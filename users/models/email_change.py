@@ -42,7 +42,9 @@ class EmailChangeRequest(models.Model):
         self.save(update_fields=['is_used'])
 
     @staticmethod
-    def get_expiration_time(minutes=10):
+    def get_expiration_time(minutes=None):
+        if minutes is None:
+            minutes = getattr(settings, 'EMAIL_CHANGE_EXPIRY_MINUTES', 10)
         return timezone.now() + timedelta(minutes=minutes)
 
     @classmethod

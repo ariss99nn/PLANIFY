@@ -253,3 +253,59 @@ class GenerarHorarioViewTest(TestCase):
             format='json', **headers,
         )
         self.assertEqual(r.status_code, 403)
+
+    def test_genera_bloque_con_aula_asignada(self):
+        """
+        MODIFICACIÓN (bhorario): regresión para un bug crítico —
+        `_buscar_aula_disponible()` filtraba `Aula.objects.filter(jornada=...)`,
+        pero `Aula` no tiene ese campo. Cualquier llamada a este endpoint
+        con al menos un ítem (docente asignado) reventaba con
+        `FieldError` sin llegar nunca a crear un bloque. Antes de esta
+        corrección, este test directamente fallaba con una excepción sin
+        capturar, no con un assert fallido.
+        """
+        from aulas.tests.factories import make_aula
+        from bhorario.models.bloque_horario_model import BloqueHorario
+
+        make_aula(capacidad=30)  # >= numero_estudiantes_estimado=28 por defecto en make_ficha
+        plan = self._make_plan_aprobado()
+        make_item(plan=plan, docente=self.docente, horas=2)
+        headers = get_auth_header(self.client, self.coord)
+
+        r = self.client.post(
+            f'{P}/{plan.pk}/generar-horario/',
+            format='json', **headers,
+        )
+
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.data['bloques_creados'], 1)
+        bloque = BloqueHorario.objects.get(ficha=self.ficha)
+        self.assertIsNotNone(bloque.aula_id)
+
+    def test_regenerar_horario_borra_y_vuelve_a_generar(self):
+        """
+        MODIFICACIÓN (bhorario/planificación): antes no existía ningún
+        endpoint de regeneración, a pesar de que el propio
+        `HorarioGeneratorService` le decía al usuario que lo usara al
+        rechazar una segunda llamada a /generar-horario/.
+        """
+        from aulas.tests.factories import make_aula
+        from bhorario.models.bloque_horario_model import BloqueHorario
+
+        make_aula(capacidad=30)
+        plan = self._make_plan_aprobado()
+        make_item(plan=plan, docente=self.docente, horas=2)
+        headers = get_auth_header(self.client, self.coord)
+
+        self.client.post(f'{P}/{plan.pk}/generar-horario/', format='json', **headers)
+        primer_bloque_id = BloqueHorario.objects.get(ficha=self.ficha).id
+
+        r = self.client.post(f'{P}/{plan.pk}/regenerar-horario/', format='json', **headers)
+
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.data['bloques_creados'], 1)
+        nuevo_bloque = BloqueHorario.objects.get(ficha=self.ficha)
+        # Se borró el bloque anterior y se creó uno nuevo (id distinto),
+        # no quedaron duplicados.
+        self.assertEqual(BloqueHorario.objects.filter(ficha=self.ficha).count(), 1)
+        self.assertNotEqual(nuevo_bloque.id, primer_bloque_id)

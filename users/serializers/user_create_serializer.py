@@ -19,6 +19,8 @@ class UserCreateSerializer(serializers.ModelSerializer):
             'nombre',
             'apellido',
             'email',
+            'telefono',
+            'direccion',
             'rol',
             'password',
             'password2',

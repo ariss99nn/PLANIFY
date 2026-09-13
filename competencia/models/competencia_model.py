@@ -85,4 +85,33 @@ class Competencia(models.Model):
         if not kwargs.get('update_fields'):
             self.full_clean()
         super().save(*args, **kwargs)
-        
+
+    @property
+    def horas_estimadas(self):
+        """
+        MODIFICACIÓN (Módulo 8 - Competencias, backend): horas estimadas de
+        la competencia, con una única fuente de verdad reutilizable por
+        cualquier consumidor (reportes, analítica, exportación) en vez de
+        que cada uno reimplemente el cálculo por su cuenta.
+
+        - TRANSVERSAL: usa directamente `horas_trimestre_transversal`
+          (dato propio de la competencia).
+        - PRINCIPAL: las competencias principales no guardan horas propias
+          (se definen a nivel de asignatura); se estiman repartiendo
+          `asignatura.total_horas` en partes iguales entre todas las
+          competencias principales de esa asignatura. Esta es la misma
+          regla que ya usaba `planificacion.distribucion_service` de forma
+          inline — se centraliza aquí para que ambos lugares (y cualquier
+          reporte futuro) queden sincronizados por construcción.
+        """
+        if self.tipo == self.TipoCompetencia.TRANSVERSAL:
+            return self.horas_trimestre_transversal or 0
+
+        if not self.asignatura_id:
+            return 0
+        total_principales = self.asignatura.competencias.filter(
+            tipo=self.TipoCompetencia.PRINCIPAL,
+        ).count()
+        if not total_principales:
+            return 0
+        return max(1, self.asignatura.total_horas // total_principales)

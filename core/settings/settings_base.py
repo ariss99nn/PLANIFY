@@ -63,10 +63,7 @@ INSTALLED_APPS = [
 ]
 
 if USE_CLOUDINARY:
-    # 'cloudinary_storage' DEBE ir antes que 'django.contrib.staticfiles'
-    # para que sobreescriba correctamente el backend de estáticos si se usa
-    # también para estáticos; como aquí solo lo usamos para MEDIA, el orden
-    # exacto no es crítico, pero se deja al inicio por convención del paquete.
+
     INSTALLED_APPS = ['cloudinary_storage', 'cloudinary'] + INSTALLED_APPS
 
 
@@ -142,9 +139,6 @@ REST_FRAMEWORK = {
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
 
-    # SEGURIDAD: IsAuthenticated como permiso global por defecto.
-    # Cualquier endpoint que necesite acceso público debe declararlo
-    # explícitamente con AllowAny en su propia permission_classes.
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
@@ -186,9 +180,6 @@ CORS_ALLOW_ALL_ORIGINS = config('CORS_ALLOW_ALL', cast=bool, default=False)
 if not CORS_ALLOW_ALL_ORIGINS:
     CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', cast=Csv(), default='')
 
-# SEGURIDAD: False por defecto. Activar solo cuando el frontend está en
-# un dominio diferente y envía cookies — y siempre con CORS_ALLOWED_ORIGINS
-# configurado explícitamente (nunca combinar con CORS_ALLOW_ALL_ORIGINS=True).
 CORS_ALLOW_CREDENTIALS = config('CORS_ALLOW_CREDENTIALS', cast=bool, default=False)
 
 CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', cast=Csv(), default='')
@@ -209,14 +200,6 @@ FRONTEND_URL        = config('FRONTEND_URL',         default='http://localhost:3
 
 # ──────────────────────────────────────────────────────────────────────────────
 # STATIC & MEDIA
-#
-# Dos modos, controlados por USE_CLOUDINARY:
-#   - USE_CLOUDINARY=True → archivos en Cloudinary (gratis hasta 25GB,
-#     recomendado para este proyecto: no requiere tarjeta, setup de 2
-#     variables de entorno). Es el modo usado en producción.
-#   - USE_CLOUDINARY=False → disco local (BASE_DIR / 'media'). OJO: en
-#     Render free el disco NO es persistente, se borra en cada redeploy.
-#     Pensado solo para desarrollo local.
 # ──────────────────────────────────────────────────────────────────────────────
 STATIC_URL  = '/static/'
 STATIC_ROOT = BASE_DIR / 'static'
@@ -254,10 +237,16 @@ else:
 # ──────────────────────────────────────────────────────────────────────────────
 # PASSWORD RESET
 # ──────────────────────────────────────────────────────────────────────────────
-# Nombre unificado: PASSWORD_RESET_EXPIRY_HOURS
-# PasswordReset.get_expiration_time() lee este mismo nombre.
-# CORRECCIÓN: el nombre anterior (PASSWORD_RESET_EXPIRY_MINUTES) era incorrecto.
 PASSWORD_RESET_EXPIRY_HOURS = config('PASSWORD_RESET_EXPIRY_HOURS', cast=int, default=2)
+
+# ──────────────────────────────────────────────────────────────────────────────
+# CÓDIGOS DE VERIFICACIÓN POR EMAIL
+# Fuente única de verdad: tanto el modelo (expires_at) como el texto del
+# correo enviado leen esta misma config, para que nunca queden
+# desincronizados (antes cada uno tenía su propio "10" hardcodeado).
+# ──────────────────────────────────────────────────────────────────────────────
+EMAIL_VERIFICATION_EXPIRY_MINUTES = config('EMAIL_VERIFICATION_EXPIRY_MINUTES', cast=int, default=10)
+EMAIL_CHANGE_EXPIRY_MINUTES = config('EMAIL_CHANGE_EXPIRY_MINUTES', cast=int, default=10)
 
 # ──────────────────────────────────────────────────────────────────────────────
 # PASSWORD VALIDATORS
@@ -298,16 +287,7 @@ SPECTACULAR_SETTINGS = {
     },
 }
 
-# ──────────────────────────────────────────────────────────────────────────────
-# NOTA: este proyecto NO usa Celery. Las tareas periódicas que antes vivían
-# en CELERY_BEAT_SCHEDULE ahora son management commands invocados por un
-# Cron Job externo (cron-job.org / GitHub Actions) contra el endpoint
-# /api/internal/cron/<task>/ — ver core/views/cron_view.py y ALLOWED_TASKS
-# ahí mismo para el mapeo completo (generar-snapshot, limpiar-reportes,
-# novedades-planificacion, sobrecarga-docentes, conflictos-aulas,
-# reindexar-chatbot, procesar-pendientes).
-# ──────────────────────────────────────────────────────────────────────────────
-# CHANNELS — definido en settings_dev.py / settings_prod.py según entorno
+
 # ──────────────────────────────────────────────────────────────────────────────
 ASGI_APPLICATION = 'core.asgi.application'
 
@@ -369,4 +349,5 @@ LOGGING = {
     },
 }
 
+#
 GROQ_API_KEY = config('GROQ_API_KEY', default='')

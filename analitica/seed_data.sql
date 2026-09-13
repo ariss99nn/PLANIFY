@@ -18,4 +18,17 @@ VALUES
 (4, 4, 4, 1, 0, 1, 27, 0, 0, 25.0, 140, 100),
 (5, 5, 5, 2, 1, 1, 30, 1, 0, 50.0, 60, 45);
 
+-- MODIFICACIÓN: las filas de arriba se insertan con id EXPLÍCITO vía SQL
+-- crudo, sin pasar por el ORM de Django -- eso significa que la secuencia
+-- (SERIAL) de cada tabla NUNCA se entera de que esos ids ya están usados.
+-- Sin este bloque, el primer INSERT hecho luego por Django (crear un
+-- registro real desde la API) intenta reusar id=1 y choca con la fila
+-- sembrada -> IntegrityError 'duplicate key value violates unique
+-- constraint' (el frontend lo muestra como "El registro entra en
+-- conflicto con datos existentes"). Se sincroniza cada secuencia al
+-- máximo id realmente insertado antes de aplicar el seed a otra base.
+
+SELECT setval(pg_get_serial_sequence('analitica_analiticasnapshot', 'id'), COALESCE((SELECT MAX(id) FROM analitica_analiticasnapshot), 1), true);
+SELECT setval(pg_get_serial_sequence('analitica_snapshotprograma', 'id'), COALESCE((SELECT MAX(id) FROM analitica_snapshotprograma), 1), true);
+
 COMMIT;

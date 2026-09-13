@@ -26,4 +26,18 @@ VALUES
 (4, 4, 'ASIGNATURA', NULL, 4, TRUE, '2026-02-01', NULL, 'Habilitación en asignatura específica.', '2026-06-01 12:20:00', '2026-06-01 12:20:00'),
 (5, 5, 'ASIGNATURA', NULL, 5, TRUE, '2026-02-01', NULL, 'Habilitación en asignatura específica.', '2026-06-01 12:25:00', '2026-06-01 12:25:00');
 
+-- MODIFICACIÓN: las filas de arriba se insertan con id EXPLÍCITO vía SQL
+-- crudo, sin pasar por el ORM de Django -- eso significa que la secuencia
+-- (SERIAL) de cada tabla NUNCA se entera de que esos ids ya están usados.
+-- Sin este bloque, el primer INSERT hecho luego por Django (crear un
+-- registro real desde la API) intenta reusar id=1 y choca con la fila
+-- sembrada -> IntegrityError 'duplicate key value violates unique
+-- constraint' (el frontend lo muestra como "El registro entra en
+-- conflicto con datos existentes"). Se sincroniza cada secuencia al
+-- máximo id realmente insertado antes de aplicar el seed a otra base.
+
+SELECT setval(pg_get_serial_sequence('docentes_docente', 'id'), COALESCE((SELECT MAX(id) FROM docentes_docente), 1), true);
+SELECT setval(pg_get_serial_sequence('docentes_disponibilidad', 'id'), COALESCE((SELECT MAX(id) FROM docentes_disponibilidad), 1), true);
+SELECT setval(pg_get_serial_sequence('docentes_habilitaciondocente', 'id'), COALESCE((SELECT MAX(id) FROM docentes_habilitaciondocente), 1), true);
+
 COMMIT;

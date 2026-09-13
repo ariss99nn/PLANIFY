@@ -187,6 +187,93 @@ class UserCreateViewTest(TestCase):
         }, format='json')
         self.assertEqual(r.status_code, 401)
 
+    @patch('users.services.email_service.send_welcome_email')
+    def test_crea_usuario_con_telefono_y_direccion(self, mock_email):
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.post(f'{BASE_USERS}/', {
+            'nombre': 'Con',
+            'apellido': 'Contacto',
+            'email': 'concontacto@test.com',
+            'rol': User.Rol.ESTUDIANTE,
+            'password': 'TestPass123!',
+            'password2': 'TestPass123!',
+            'telefono': '+57 300 123 4567',
+            'direccion': 'Cra 1 # 2-34',
+        }, format='json', **headers)
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.data['telefono'], '+57 300 123 4567')
+        self.assertEqual(r.data['direccion'], 'Cra 1 # 2-34')
+
+    @patch('users.services.email_service.send_welcome_email')
+    def test_crea_usuario_sin_telefono_ni_direccion_son_opcionales(self, mock_email):
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.post(f'{BASE_USERS}/', {
+            'nombre': 'Sin',
+            'apellido': 'Contacto',
+            'email': 'sincontacto@test.com',
+            'rol': User.Rol.ESTUDIANTE,
+            'password': 'TestPass123!',
+            'password2': 'TestPass123!',
+        }, format='json', **headers)
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.data['telefono'], '')
+        self.assertEqual(r.data['direccion'], '')
+
+    def test_crea_usuario_con_telefono_invalido_retorna_400(self):
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.post(f'{BASE_USERS}/', {
+            'nombre': 'Malo',
+            'apellido': 'Telefono',
+            'email': 'maltelefono@test.com',
+            'rol': User.Rol.ESTUDIANTE,
+            'password': 'TestPass123!',
+            'password2': 'TestPass123!',
+            'telefono': 'no-es-un-telefono!!',
+        }, format='json', **headers)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('telefono', r.data)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+class UserAdminUpdateViewTest(TestCase):
+    """PATCH /api/users/{id}/ -- edición básica por admin/coordinación."""
+
+    def setUp(self):
+        self.client     = APIClient()
+        self.coord      = make_coordinador(email='coordupd@test.com')
+        self.docente    = make_docente(email='docupd@test.com')
+        self.estudiante = make_estudiante(email='estupd@test.com')
+
+    def test_coordinador_actualiza_telefono_y_direccion(self):
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.patch(
+            f'{BASE_USERS}/{self.estudiante.pk}/',
+            {'telefono': '3001234567', 'direccion': 'Calle falsa 123'},
+            format='json', **headers,
+        )
+        self.assertEqual(r.status_code, 200)
+        self.estudiante.refresh_from_db()
+        self.assertEqual(self.estudiante.telefono, '3001234567')
+        self.assertEqual(self.estudiante.direccion, 'Calle falsa 123')
+
+    def test_telefono_invalido_retorna_400(self):
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.patch(
+            f'{BASE_USERS}/{self.estudiante.pk}/',
+            {'telefono': '###'},
+            format='json', **headers,
+        )
+        self.assertEqual(r.status_code, 400)
+
+    def test_docente_no_puede_editar_usuarios(self):
+        headers = get_auth_header(self.client, self.docente)
+        r = self.client.patch(
+            f'{BASE_USERS}/{self.estudiante.pk}/',
+            {'telefono': '3001234567'},
+            format='json', **headers,
+        )
+        self.assertEqual(r.status_code, 403)
+
 
 # ──────────────────────────────────────────────────────────────────────────────
 class UserChangeRoleViewTest(TestCase):
@@ -362,3 +449,125 @@ class UserActivateViewTest(TestCase):
             format='json', **headers,
         )
         self.assertEqual(r.status_code, 403)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+class UserDeleteViewTest(TestCase):
+    """
+    DELETE /api/users/{id}/eliminar/ -- eliminación PERMANENTE.
+    Requiere doble confirmación: confirmacion=True + confirmar_email exacto.
+    Solo COORDINADOR/ADMINISTRATIVO (CanManageUser); nadie se elimina a sí mismo.
+    """
+
+    def setUp(self):
+        self.client     = APIClient()
+        self.coord      = make_coordinador(email='coord7@test.com')
+        self.admin      = make_administrativo(email='admin7@test.com')
+        self.docente    = make_docente(email='doc7@test.com')
+        self.estudiante = make_estudiante(email='est7@test.com')
+
+    def test_coordinador_elimina_usuario_definitivamente(self):
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.delete(
+            f'{BASE_USERS}/{self.estudiante.pk}/eliminar/',
+            {'confirmacion': True, 'confirmar_email': self.estudiante.email},
+            format='json', **headers,
+        )
+        self.assertEqual(r.status_code, 204)
+        self.assertFalse(User.objects.filter(pk=self.estudiante.pk).exists())
+
+    def test_email_de_confirmacion_no_coincide_no_elimina(self):
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.delete(
+            f'{BASE_USERS}/{self.estudiante.pk}/eliminar/',
+            {'confirmacion': True, 'confirmar_email': 'otro@email.com'},
+            format='json', **headers,
+        )
+        self.assertEqual(r.status_code, 400)
+        self.assertTrue(User.objects.filter(pk=self.estudiante.pk).exists())
+
+    def test_sin_confirmacion_no_elimina(self):
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.delete(
+            f'{BASE_USERS}/{self.estudiante.pk}/eliminar/',
+            {'confirmacion': False, 'confirmar_email': self.estudiante.email},
+            format='json', **headers,
+        )
+        self.assertEqual(r.status_code, 400)
+        self.assertTrue(User.objects.filter(pk=self.estudiante.pk).exists())
+
+    def test_confirmacion_email_mayusculas_es_valida(self):
+        """El match de email es case-insensitive, como el login."""
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.delete(
+            f'{BASE_USERS}/{self.estudiante.pk}/eliminar/',
+            {'confirmacion': True, 'confirmar_email': self.estudiante.email.upper()},
+            format='json', **headers,
+        )
+        self.assertEqual(r.status_code, 204)
+
+    def test_no_puede_eliminarse_a_si_mismo(self):
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.delete(
+            f'{BASE_USERS}/{self.coord.pk}/eliminar/',
+            {'confirmacion': True, 'confirmar_email': self.coord.email},
+            format='json', **headers,
+        )
+        self.assertEqual(r.status_code, 403)
+        self.assertTrue(User.objects.filter(pk=self.coord.pk).exists())
+
+    def test_docente_no_puede_eliminar(self):
+        headers = get_auth_header(self.client, self.docente)
+        r = self.client.delete(
+            f'{BASE_USERS}/{self.estudiante.pk}/eliminar/',
+            {'confirmacion': True, 'confirmar_email': self.estudiante.email},
+            format='json', **headers,
+        )
+        self.assertEqual(r.status_code, 403)
+
+    def test_administrativo_puede_eliminar(self):
+        headers = get_auth_header(self.client, self.admin)
+        r = self.client.delete(
+            f'{BASE_USERS}/{self.estudiante.pk}/eliminar/',
+            {'confirmacion': True, 'confirmar_email': self.estudiante.email},
+            format='json', **headers,
+        )
+        self.assertEqual(r.status_code, 204)
+
+    def test_sin_autenticacion_retorna_401(self):
+        r = self.client.delete(
+            f'{BASE_USERS}/{self.estudiante.pk}/eliminar/',
+            {'confirmacion': True, 'confirmar_email': self.estudiante.email},
+            format='json',
+        )
+        self.assertEqual(r.status_code, 401)
+
+    def test_usuario_inexistente_retorna_404(self):
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.delete(
+            f'{BASE_USERS}/99999/eliminar/',
+            {'confirmacion': True, 'confirmar_email': 'x@x.com'},
+            format='json', **headers,
+        )
+        self.assertEqual(r.status_code, 404)
+
+    def test_registros_protegidos_retorna_409_en_vez_de_500(self):
+        """
+        Si el usuario tiene registros con on_delete=PROTECT (fichas,
+        reportes, planes aprobados, exportaciones...), no debe tumbar la
+        request con un 500 crudo -- debe informar con claridad.
+        """
+        from django.db.models.deletion import ProtectedError
+
+        headers = get_auth_header(self.client, self.coord)
+        with patch(
+            'users.models.user.User.delete',
+            side_effect=ProtectedError('protegido', []),
+        ):
+            r = self.client.delete(
+                f'{BASE_USERS}/{self.estudiante.pk}/eliminar/',
+                {'confirmacion': True, 'confirmar_email': self.estudiante.email},
+                format='json', **headers,
+            )
+        self.assertEqual(r.status_code, 409)
+        self.assertTrue(User.objects.filter(pk=self.estudiante.pk).exists())

@@ -26,4 +26,18 @@ VALUES
 (4, 4, 4, 0.0, 'Pendiente de inicio.', '2026-06-01 14:35:00'),
 (5, 5, 5, 18.0, 'Avance significativo.', '2026-06-01 14:40:00');
 
+-- MODIFICACIÓN: las filas de arriba se insertan con id EXPLÍCITO vía SQL
+-- crudo, sin pasar por el ORM de Django -- eso significa que la secuencia
+-- (SERIAL) de cada tabla NUNCA se entera de que esos ids ya están usados.
+-- Sin este bloque, el primer INSERT hecho luego por Django (crear un
+-- registro real desde la API) intenta reusar id=1 y choca con la fila
+-- sembrada -> IntegrityError 'duplicate key value violates unique
+-- constraint' (el frontend lo muestra como "El registro entra en
+-- conflicto con datos existentes"). Se sincroniza cada secuencia al
+-- máximo id realmente insertado antes de aplicar el seed a otra base.
+
+SELECT setval(pg_get_serial_sequence('planificacion_plantrimestral', 'id'), COALESCE((SELECT MAX(id) FROM planificacion_plantrimestral), 1), true);
+SELECT setval(pg_get_serial_sequence('planificacion_itemplan', 'id'), COALESCE((SELECT MAX(id) FROM planificacion_itemplan), 1), true);
+SELECT setval(pg_get_serial_sequence('planificacion_bloquecompetencia', 'id'), COALESCE((SELECT MAX(id) FROM planificacion_bloquecompetencia), 1), true);
+
 COMMIT;

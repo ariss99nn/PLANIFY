@@ -5,6 +5,7 @@ from planificacion.views import (
     BloqueCompetenciaCreateView,
     BloqueCompetenciaListView,
     GenerarHorarioView,
+    RegenerarHorarioView,
     GenerarPlanAutomaticoView,
     ItemPlanCreateView,
     ItemPlanListView,
@@ -27,6 +28,10 @@ plan_urlpatterns = [
     path('<int:pk>/update/',          PlanTrimestralUpdateView.as_view(),      name='plan-update'),
     path('<int:pk>/estado/',          PlanTrimestralCambiarEstadoView.as_view(), name='plan-cambiar-estado'),
     path('<int:pk>/generar-horario/', GenerarHorarioView.as_view(),            name='plan-generar-horario'),
+    # MODIFICACIÓN: el propio HorarioGeneratorService ya le decía al
+    # usuario que usara este endpoint cuando ya existían bloques, pero
+    # nunca se había implementado.
+    path('<int:pk>/regenerar-horario/', RegenerarHorarioView.as_view(),        name='plan-regenerar-horario'),
 ]
 
 # /api/items/

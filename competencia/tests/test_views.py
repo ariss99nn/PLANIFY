@@ -2,23 +2,27 @@
 """
 Tests de las vistas del módulo competencia.
 
-BUG DE URL DETECTADO:
-Las URLs del módulo competencia tienen doble prefijo debido a cómo
-competencia_urls.py declara los paths y cómo core/urls.py los incluye.
+MODIFICACIÓN (Módulo 8 - Competencias): el comentario original de este
+archivo documentaba un "doble prefijo" (`/api/asignaturas/asignaturas/`,
+`/api/resultados/resultados/`) que ya NO corresponde al montaje actual de
+`core/urls.py` (las tres rutas de este módulo se montan bajo el mismo
+prefijo `api/competencias/`, igual que ya consume el frontend Flutter en
+`CompetenciaRemoteDatasource`). Con las constantes viejas, estos tests de
+Asignatura y RAP fallaban con 404 en silencio. Único caso con segmento
+duplicado real: Competencias (`api/competencias/` + `competencias/`) — se
+deja así porque es el que efectivamente usa el frontend; no se toca el
+ruteo para no romper la app ya integrada, solo se corrigen las URLs del
+test para que reflejen el comportamiento real.
 
-URLs REALES (con doble prefijo):
-  Asignaturas   : /api/asignaturas/asignaturas/
-                  /api/asignaturas/asignaturas/crear/
-                  /api/asignaturas/asignaturas/<pk>/
-                  /api/asignaturas/asignaturas/<pk>/editar/
+URLs REALES:
+  Asignaturas   : /api/competencias/asignaturas/
+                  /api/competencias/asignaturas/crear/
+                  /api/competencias/asignaturas/<pk>/
+                  /api/competencias/asignaturas/<pk>/editar/
   Competencias  : /api/competencias/competencias/
                   /api/competencias/competencias/crear/
-  Resultados    : /api/resultados/resultados/
-                  /api/resultados/resultados/crear/
-
-Este es un bug de diseño que debe corregirse en core/urls.py
-montando los patterns en 'api/' en lugar de 'api/asignaturas/' etc.
-Mientras tanto los tests usan las URLs reales.
+  Resultados    : /api/competencias/resultados/
+                  /api/competencias/resultados/crear/
 """
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -33,10 +37,9 @@ from programa.tests.factories import make_modulo
 from competencia.models.asignatura_model import Asignatura
 from competencia.models.competencia_model import Competencia
 
-# URLs con doble prefijo (bug existente)
-ASIG = '/api/asignaturas/asignaturas'
+ASIG = '/api/competencias/asignaturas'
 COMP = '/api/competencias/competencias'
-RAP  = '/api/resultados/resultados'
+RAP  = '/api/competencias/resultados'
 
 
 class AsignaturaViewTest(TestCase):
@@ -59,6 +62,33 @@ class AsignaturaViewTest(TestCase):
         headers = get_auth_header(self.client, self.estudiante)
         r = self.client.get(f'{ASIG}/', **headers)
         self.assertEqual(r.status_code, 200)
+
+    def test_estudiante_solo_ve_asignaturas_de_su_propia_ficha(self):
+        """
+        MODIFICACIÓN (Módulo 8 - Competencias): regresión para el fix de
+        scope — antes un estudiante veía las asignaturas de CUALQUIER
+        ficha activa del SENA, no solo la propia. Se arma un escenario con
+        dos fichas de programas distintos: el estudiante está inscrito
+        (activo) solo en una, y debe ver la asignatura de esa ficha pero
+        NO la de la otra.
+        """
+        from ficha.tests.factories import make_ficha, make_ficha_estudiante
+
+        modulo_propio = make_modulo()
+        asignatura_propia = make_asignatura(modulo=modulo_propio)
+        ficha_propia = make_ficha(version=modulo_propio.version)
+        make_ficha_estudiante(ficha=ficha_propia, estudiante=self.estudiante)
+
+        modulo_ajeno = make_modulo()
+        asignatura_ajena = make_asignatura(modulo=modulo_ajeno)
+        make_ficha(version=modulo_ajeno.version)  # ficha activa, sin inscribir al estudiante
+
+        headers = get_auth_header(self.client, self.estudiante)
+        r = self.client.get(f'{ASIG}/?page_size=100', **headers)
+        self.assertEqual(r.status_code, 200)
+        ids_visibles = {item['id'] for item in r.data['results']}
+        self.assertIn(asignatura_propia.id, ids_visibles)
+        self.assertNotIn(asignatura_ajena.id, ids_visibles)
 
     def test_sin_autenticacion_retorna_401(self):
         self.assertEqual(self.client.get(f'{ASIG}/').status_code, 401)

@@ -62,6 +62,30 @@ class ProgramaListViewTest(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.data.get('count', 0), 0)
 
+    def test_estudiante_solo_ve_su_propio_programa(self):
+        """
+        MODIFICACIÓN (Módulo 8 - Competencias, mismo fix aplicado a
+        programa): regresión — antes un estudiante veía los programas de
+        CUALQUIER ficha activa del SENA, no solo el suyo. Se inscribe al
+        estudiante (activo) en una ficha de `self.programa` y se crea un
+        segundo programa con su propia ficha activa, sin inscribirlo ahí.
+        """
+        from ficha.tests.factories import make_ficha, make_ficha_estudiante
+
+        ficha_propia = make_ficha(version=self.version)
+        make_ficha_estudiante(ficha=ficha_propia, estudiante=self.estudiante)
+
+        programa_ajeno = make_programa(nombre='Programa Ajeno')
+        version_ajena  = make_version(programa=programa_ajeno, vigente=True)
+        make_ficha(version=version_ajena)  # ficha activa, sin inscribir al estudiante
+
+        headers = get_auth_header(self.client, self.estudiante)
+        r = self.client.get(f'{P}/', **headers)
+        self.assertEqual(r.status_code, 200)
+        ids_visibles = {item['id'] for item in r.data['results']}
+        self.assertIn(self.programa.id, ids_visibles)
+        self.assertNotIn(programa_ajeno.id, ids_visibles)
+
 
 class ProgramaCreateViewTest(TestCase):
 
@@ -256,6 +280,18 @@ class ModuloViewTest(TestCase):
             'horas_practicas': 30,
         }, format='json', **headers)
         self.assertEqual(r.status_code, 201)
+
+    def test_crea_modulo_sin_orden_asigna_siguiente_disponible(self):
+        headers = get_auth_header(self.client, self.coord)
+        r = self.client.post(f'{M}/create/', {
+            'version': self.version.pk,
+            'nombre': 'Sin orden explicito',
+            'horas_lectivas': 60,
+            'horas_practicas': 30,
+        }, format='json', **headers)
+        self.assertEqual(r.status_code, 201)
+        # self.modulo ya ocupa orden=1 -- el siguiente libre es 2.
+        self.assertEqual(r.json()['orden'], 2)
 
     def test_orden_duplicado_retorna_400(self):
         headers = get_auth_header(self.client, self.coord)

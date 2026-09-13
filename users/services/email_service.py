@@ -2,8 +2,10 @@ from django.core.mail import send_mail
 from django.conf import settings
 
 
-def send_verification_email(email: str, code: str, expiry_minutes: int = 10) -> None:
+def send_verification_email(email: str, code: str, expiry_minutes: int = None) -> None:
     """Envía el código de verificación de correo al registrarse."""
+    if expiry_minutes is None:
+        expiry_minutes = getattr(settings, 'EMAIL_VERIFICATION_EXPIRY_MINUTES', 10)
     send_mail(
         subject='Verifica tu correo — Planify',
         message=(
@@ -42,8 +44,10 @@ def send_password_reset_email(email: str, code: str, expiry_minutes: int = None)
     )
 
 
-def send_email_change_email(email: str, code: str, expiry_minutes: int = 10) -> None:
+def send_email_change_email(email: str, code: str, expiry_minutes: int = None) -> None:
     """Envía el código de confirmación de cambio de correo."""
+    if expiry_minutes is None:
+        expiry_minutes = getattr(settings, 'EMAIL_CHANGE_EXPIRY_MINUTES', 10)
     send_mail(
         subject='Confirma tu nuevo correo — Planify',
         message=(
@@ -56,6 +60,30 @@ def send_email_change_email(email: str, code: str, expiry_minutes: int = 10) -> 
         fail_silently=False,
     )
     
+def send_permiso_asignado_email(
+    email: str,
+    nombre: str,
+    permiso_nombre: str,
+    motivo: str,
+    fecha_expiracion,
+) -> None:
+    """Notifica al usuario que se le asignó un permiso temporal especial."""
+    expiracion_fmt = fecha_expiracion.strftime('%d/%m/%Y %H:%M')
+    send_mail(
+        subject='Se te asignó un permiso temporal — Planify',
+        message=(
+            f'Hola {nombre},\n\n'
+            f'Se te asignó el permiso "{permiso_nombre}" de forma temporal.\n'
+            f'Motivo: {motivo}\n\n'
+            f'Este permiso vence automáticamente el {expiracion_fmt}.\n\n'
+            f'Si no reconoces esta asignación, contacta a coordinación.'
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[email],
+        fail_silently=False,
+    )
+
+
 def send_welcome_email(email: str, nombre: str):
     subject = "Bienvenido a Planify"
     body = (

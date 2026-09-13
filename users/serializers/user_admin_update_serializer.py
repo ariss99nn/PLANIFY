@@ -24,7 +24,9 @@ class UserAdminUpdateSerializer(serializers.ModelSerializer):
             'rol',
             'is_active',
             'email',
-            'imagen', 
+            'telefono',
+            'direccion',
+            'imagen',
         )
 
     def validate_email(self, value):

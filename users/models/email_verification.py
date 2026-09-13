@@ -47,7 +47,9 @@ class EmailVerification(models.Model):
         self.save(update_fields=['is_used', 'is_verified', 'verified_at'])
 
     @staticmethod
-    def get_expiration_time(minutes=10):
+    def get_expiration_time(minutes=None):
+        if minutes is None:
+            minutes = getattr(settings, 'EMAIL_VERIFICATION_EXPIRY_MINUTES', 10)
         return timezone.now() + timedelta(minutes=minutes)
 
     @classmethod

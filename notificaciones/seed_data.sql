@@ -10,4 +10,16 @@ VALUES
 (4, 4, 8, 'APP', 'PENDIENTE', 0, '', NULL, '2026-06-01 15:30:00', NULL),
 (5, 5, 9, 'EMAIL', 'PENDIENTE', 0, '', NULL, '2026-06-01 15:35:00', NULL);
 
+-- MODIFICACIÓN: las filas de arriba se insertan con id EXPLÍCITO vía SQL
+-- crudo, sin pasar por el ORM de Django -- eso significa que la secuencia
+-- (SERIAL) de cada tabla NUNCA se entera de que esos ids ya están usados.
+-- Sin este bloque, el primer INSERT hecho luego por Django (crear un
+-- registro real desde la API) intenta reusar id=1 y choca con la fila
+-- sembrada -> IntegrityError 'duplicate key value violates unique
+-- constraint' (el frontend lo muestra como "El registro entra en
+-- conflicto con datos existentes"). Se sincroniza cada secuencia al
+-- máximo id realmente insertado antes de aplicar el seed a otra base.
+
+SELECT setval(pg_get_serial_sequence('notificaciones_notificacion', 'id'), COALESCE((SELECT MAX(id) FROM notificaciones_notificacion), 1), true);
+
 COMMIT;

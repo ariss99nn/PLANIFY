@@ -22,9 +22,13 @@ class VersionListView(ProgramaBaseView):
             return qs
 
         if user.rol == User.Rol.ESTUDIANTE:
-            version_ids = Ficha.objects.filter(
-                estado=Ficha.Estado.ACTIVA,
-            ).values_list('version_id', flat=True).distinct()
+            # MODIFICACIÓN (Módulo 8 - Competencias, mismo fix): se acota
+            # a la ficha propia del estudiante, no a cualquier ficha
+            # activa del SENA.
+            from ficha.models.ficha_estudiante_model import FichaEstudiante
+            version_ids = FichaEstudiante.objects.filter(
+                estudiante=user, activo=True, ficha__estado=Ficha.Estado.ACTIVA,
+            ).values_list('ficha__version_id', flat=True).distinct()
             return qs.filter(pk__in=version_ids)
 
         return qs.none()

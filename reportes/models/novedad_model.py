@@ -26,6 +26,7 @@ class Novedad(models.Model):
         ESTUDIANTE_EN_RIESGO   = 'ESTUDIANTE_EN_RIESGO',   'Estudiante en riesgo'
         PLAN_SIN_DOCENTE       = 'PLAN_SIN_DOCENTE',       'Competencia sin docente asignado'
         FICHA_SIN_HORARIO      = 'FICHA_SIN_HORARIO',      'Ficha sin horario generado'
+        PERMISO_ASIGNADO       = 'PERMISO_ASIGNADO',        'Permiso temporal asignado'
         OTRA                   = 'OTRA',                   'Otra'
 
     tipo = models.CharField(

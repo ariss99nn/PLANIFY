@@ -11,7 +11,7 @@ class UserAdmin(admin.ModelAdmin):
     
     fieldsets = (
         ('Información Personal', {
-            'fields': ('nombre', 'apellido', 'email', 'imagen')
+            'fields': ('nombre', 'apellido', 'email', 'telefono', 'direccion', 'imagen')
         }),
         ('Rol y Permisos', {
             'fields': ('rol',)

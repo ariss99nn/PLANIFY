@@ -10,6 +10,7 @@ from ficha.services.ficha_calculo_service import (
     calcular_fecha_paso_etapa_productiva,
     puede_usar_cadena_formacion,
     validar_fecha_inicio_periodo,
+    generar_codigo_ficha_unico,
 )
 
 User = get_user_model()
@@ -18,6 +19,11 @@ User = get_user_model()
 class FichaCreateSerializer(serializers.ModelSerializer):
     """
     Al crear una ficha:
+      - 'codigo_ficha' se genera automáticamente en el servidor siguiendo
+        el patrón numérico del SENA (ver
+        `ficha_calculo_service.generar_codigo_ficha_unico`); no se acepta
+        desde el cliente — queda como campo de solo lectura en la
+        respuesta.
       - 'trimestre' siempre inicia en 1 (no se solicita al usuario).
       - 'horas_semanales_objetivo' se calcula automáticamente distribuyendo
         las horas del programa/versión (competencias/módulos) a lo largo
@@ -37,6 +43,7 @@ class FichaCreateSerializer(serializers.ModelSerializer):
     """
 
     fecha_inicio = serializers.DateField(required=False)
+    codigo_ficha = serializers.CharField(read_only=True)
 
     class Meta:
         model  = Ficha
@@ -112,6 +119,7 @@ class FichaCreateSerializer(serializers.ModelSerializer):
 
         fecha_inicio = validated_data.get('fecha_inicio') or timezone.now().date()
 
+        validated_data['codigo_ficha'] = generar_codigo_ficha_unico()
         validated_data['fecha_inicio']                    = fecha_inicio
         validated_data['fecha_finalizacion']              = calcular_fecha_finalizacion(
             fecha_inicio, version, cadena,

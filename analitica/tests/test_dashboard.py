@@ -30,7 +30,14 @@ from competencia.models.competencia_model import Competencia
 from programa.models.programa_model import Programa
 from programa.models.modulo_model import Modulo
 
-BASE = '/api/v1'
+# MODIFICACIÓN (Módulo 6 - Analítica): la base real es 'api/analitica/'
+# (ver core/urls.py), no 'api/v1' -- ese prefijo no existe en ningún lado
+# del proyecto. Con la constante vieja, las 6 peticiones de
+# DashboardViewTest devolvían 404 en vez de 200/401/403, así que todos
+# esos tests fallaban silenciosamente si alguna vez se corrió el suite.
+# Además el dashboard vive en la RAÍZ de 'api/analitica/' (path('', ...)),
+# no en un sub-path '/dashboard/'.
+BASE = '/api/analitica'
 
 class DashboardViewTest(TestCase):
 
@@ -42,25 +49,25 @@ class DashboardViewTest(TestCase):
 
     def test_coord_accede_al_dashboard(self):
         headers = get_auth_header(self.client, self.coord)
-        r = self.client.get(f'{BASE}/dashboard/', **headers)
+        r = self.client.get(f'{BASE}/', **headers)
         self.assertEqual(r.status_code, 200)
 
     def test_admin_accede_al_dashboard(self):
         headers = get_auth_header(self.client, self.admin)
-        r = self.client.get(f'{BASE}/dashboard/', **headers)
+        r = self.client.get(f'{BASE}/', **headers)
         self.assertEqual(r.status_code, 200)
 
     def test_docente_no_accede_al_dashboard(self):
         headers = get_auth_header(self.client, self.docente_user)
-        r = self.client.get(f'{BASE}/dashboard/', **headers)
+        r = self.client.get(f'{BASE}/', **headers)
         self.assertEqual(r.status_code, 403)
 
     def test_sin_autenticacion_retorna_401(self):
-        self.assertEqual(self.client.get(f'{BASE}/dashboard/').status_code, 401)
+        self.assertEqual(self.client.get(f'{BASE}/').status_code, 401)
 
     def test_sin_snapshot_responde_con_mensaje(self):
         headers = get_auth_header(self.client, self.coord)
-        r = self.client.get(f'{BASE}/dashboard/', **headers)
+        r = self.client.get(f'{BASE}/', **headers)
         self.assertEqual(r.status_code, 200)
         self.assertTrue(
             'mensaje' in r.data or 'snapshot' in r.data or 'datos' in r.data,
@@ -77,7 +84,7 @@ class DashboardViewTest(TestCase):
             docentes_activos=8,
         )
         headers = get_auth_header(self.client, self.coord)
-        r = self.client.get(f'{BASE}/dashboard/', **headers)
+        r = self.client.get(f'{BASE}/', **headers)
         self.assertEqual(r.status_code, 200)
 
 

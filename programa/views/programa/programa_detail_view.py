@@ -17,9 +17,14 @@ class ProgramaDetailView(ProgramaBaseView):
             return error
 
         if request.user.rol == User.Rol.ESTUDIANTE:
-            tiene_ficha = Ficha.objects.filter(
-                estado=Ficha.Estado.ACTIVA,
-                version__programa=programa,
+            # MODIFICACIÓN (Módulo 8 - Competencias, mismo fix): se acota
+            # a la ficha propia del estudiante, no a cualquier ficha
+            # activa del SENA.
+            from ficha.models.ficha_estudiante_model import FichaEstudiante
+            tiene_ficha = FichaEstudiante.objects.filter(
+                estudiante=request.user, activo=True,
+                ficha__estado=Ficha.Estado.ACTIVA,
+                ficha__version__programa=programa,
             ).exists()
             if not tiene_ficha:
                 return Response(

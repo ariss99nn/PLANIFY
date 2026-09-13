@@ -5,10 +5,15 @@ from aulas.models.bloque_model import Bloque
 
 
 class BloqueUpdateSerializer(serializers.ModelSerializer):
+    # Inmutable tras la creación: si el nombre cambia, el código NO se
+    # regenera, para no romper la referencia ya usada en codigo_aula de
+    # sus aulas existentes.
+    codigo = serializers.CharField(read_only=True)
+
     class Meta:
         model  = Bloque
         fields = [
-            'nombre', 'pisos', 'capacidad_maxima',
+            'nombre', 'codigo', 'pisos', 'capacidad_maxima',
             'estado', 'descripcion', 'imagen',
         ]
 

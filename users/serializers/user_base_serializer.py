@@ -15,6 +15,8 @@ class UserBaseSerializer(serializers.ModelSerializer):
             'apellido',
             'nombre_completo',
             'email',
+            'telefono',
+            'direccion',
             'rol',
             'is_active',
             'imagen_url',

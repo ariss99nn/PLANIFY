@@ -12,6 +12,7 @@ CORRECCIONES respecto a la versión anterior:
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -135,6 +136,24 @@ class UserModelTest(TestCase):
 
     def test_imagen_url_none_sin_imagen(self):
         self.assertIsNone(make_user().imagen_url)
+
+    # ── telefono / direccion (opcionales) ────────────────────────────────────
+
+    def test_telefono_y_direccion_vacios_por_defecto(self):
+        user = make_user()
+        self.assertEqual(user.telefono, '')
+        self.assertEqual(user.direccion, '')
+
+    def test_telefono_y_direccion_se_guardan(self):
+        user = make_user(telefono='+57 300 123 4567', direccion='Cra 1 # 2-34')
+        user.refresh_from_db()
+        self.assertEqual(user.telefono, '+57 300 123 4567')
+        self.assertEqual(user.direccion, 'Cra 1 # 2-34')
+
+    def test_telefono_con_caracteres_invalidos_falla_full_clean(self):
+        user = make_user(telefono='abc-no-es-telefono')
+        with self.assertRaises(ValidationError):
+            user.full_clean()
 
     # ── Roles disponibles ────────────────────────────────────────────────────
 

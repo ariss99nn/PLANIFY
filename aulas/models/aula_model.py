@@ -2,7 +2,7 @@ from django.db import models
 from django.core.exceptions import ValidationError
 from .bloque_model import Bloque
 from .equipamiento_model import Equipamiento
-from users.validators import validate_imagen_5mb
+from core.shared.validators import validate_imagen_5mb
 
 
 class Aula(models.Model):
@@ -17,7 +17,14 @@ class Aula(models.Model):
         MANTENIMIENTO = 'MANT', 'Mantenimiento'
         INACTIVA      = 'INAC', 'Inactiva'
 
-    codigo_aula = models.CharField(max_length=10, unique=True, db_index=True)
+    codigo_aula = models.CharField(
+        max_length=40,
+        unique=True,
+        db_index=True,
+        help_text='Se autogenera a partir del bloque (ej. "C-1"), o puede '
+                   'asignarse manualmente (ej. "Biblioteca", "Audiovisuales") '
+                   'cuando se desactiva la generación automática.',
+    )
     capacidad   = models.PositiveIntegerField()
     tipo_aula   = models.CharField(max_length=10, choices=TipoAula.choices)
     estado      = models.CharField(
@@ -58,6 +65,25 @@ class Aula(models.Model):
 
     def __str__(self):
         return f"{self.codigo_aula} — {self.bloque.nombre}"
+
+    @staticmethod
+    def generar_siguiente_codigo(bloque):
+        """
+        Calcula el próximo código para una aula de `bloque`, con el formato
+        "{bloque.codigo}-{n}" (ej. C-1, C-2...). Se basa en el mayor sufijo
+        numérico ya usado en ese bloque (no en el conteo de aulas), para
+        seguir siendo correcto incluso si alguna aula fue eliminada.
+        """
+        prefijo = f'{bloque.codigo}-'
+        existentes = Aula.objects.filter(
+            bloque=bloque, codigo_aula__startswith=prefijo,
+        ).values_list('codigo_aula', flat=True)
+        maximo = 0
+        for codigo in existentes:
+            sufijo = codigo[len(prefijo):]
+            if sufijo.isdigit():
+                maximo = max(maximo, int(sufijo))
+        return f'{prefijo}{maximo + 1}'
 
     def clean(self):
         errors = {}

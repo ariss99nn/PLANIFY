@@ -1,7 +1,7 @@
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-from users.validators import validate_imagen
+from core.shared.validators import validate_imagen, validate_telefono
 
 
 class UserManager(BaseUserManager):
@@ -56,6 +56,14 @@ class User(AbstractUser):
 
     email = models.EmailField(unique=True)
     email_verificado = models.BooleanField(default=False)
+
+    telefono = models.CharField(
+        max_length=20,
+        blank=True,
+        default='',
+        validators=[validate_telefono],
+    )
+    direccion = models.CharField(max_length=255, blank=True, default='')
 
     rol = models.CharField(
         max_length=20,

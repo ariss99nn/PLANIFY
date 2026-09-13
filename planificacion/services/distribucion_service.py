@@ -86,9 +86,14 @@ def _curriculo_version(version):
             principales = list(asignatura.competencias.all().order_by('codigo'))
             if not principales:
                 continue
-            horas_c_u = max(1, asignatura.total_horas // len(principales))
+            # MODIFICACIÓN (Módulo 8 - Competencias): el reparto equitativo
+            # de horas entre competencias principales de una asignatura ya
+            # no vive solo aquí — se centralizó en
+            # `Competencia.horas_estimadas` (mismo modelo) para que
+            # reportes/analítica/exportación usen exactamente el mismo
+            # cálculo sin duplicar la fórmula.
             for comp in principales:
-                resto.append({'competencia': comp, 'horas': horas_c_u})
+                resto.append({'competencia': comp, 'horas': comp.horas_estimadas})
 
     return induccion, resto
 

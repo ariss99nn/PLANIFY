@@ -101,6 +101,11 @@ class FichaCreateViewTest(TestCase):
             'fecha_inicio': '2024-01-15',
         }, format='json', **headers)
         self.assertEqual(r.status_code, 201)
+        # MODIFICACIÓN (Módulo 1 - Fichas): codigo_ficha ahora se genera
+        # en el servidor (patrón numérico SENA) — lo que envía el cliente
+        # se ignora por completo, ni siquiera se usa como sugerencia.
+        self.assertNotEqual(r.data['codigo_ficha'], 'FC-TEST-001')
+        self.assertTrue(r.data['codigo_ficha'].isdigit())
 
     def test_docente_no_puede_crear_ficha(self):
         headers = get_auth_header(self.client, self.docente.user)
@@ -115,19 +120,31 @@ class FichaCreateViewTest(TestCase):
         }, format='json', **headers)
         self.assertEqual(r.status_code, 403)
 
-    def test_codigo_duplicado_retorna_400(self):
-        make_ficha(codigo='UNICO-FC')
+    def test_codigo_ficha_se_genera_automaticamente_y_es_unico(self):
+        """
+        MODIFICACIÓN (Módulo 1 - Fichas): reemplaza al viejo
+        `test_codigo_duplicado_retorna_400` — ya no tiene sentido probar
+        que un código duplicado enviado por el cliente falle, porque el
+        cliente ya no puede fijar el código. En su lugar, se prueba que
+        dos fichas creadas seguidas reciben códigos numéricos distintos
+        generados por el servidor.
+        """
         headers = get_auth_header(self.client, self.coord)
-        r = self.client.post(f'{F}/create/', {
-            'codigo_ficha': 'UNICO-FC',
+        payload = {
             'version': self.version.pk,
             'jornada': Ficha.Jornada.MANANA,
             'numero_estudiantes_estimado': 20,
             'horas_semanales_objetivo': 40,
             'trimestre': 1,
             'fecha_inicio': '2024-01-15',
-        }, format='json', **headers)
-        self.assertEqual(r.status_code, 400)
+        }
+        r1 = self.client.post(f'{F}/create/', payload, format='json', **headers)
+        r2 = self.client.post(f'{F}/create/', payload, format='json', **headers)
+        self.assertEqual(r1.status_code, 201)
+        self.assertEqual(r2.status_code, 201)
+        self.assertNotEqual(r1.data['codigo_ficha'], r2.data['codigo_ficha'])
+        self.assertTrue(r1.data['codigo_ficha'].isdigit())
+        self.assertTrue(r2.data['codigo_ficha'].isdigit())
 
     def test_trimestre_supera_maximo_retorna_400(self):
         headers = get_auth_header(self.client, self.coord)

@@ -40,9 +40,16 @@ class AsignaturaDetailView(CompetenciaBaseView):
                 )
 
         if user.rol == User.Rol.ESTUDIANTE:
-            tiene_ficha = Ficha.objects.filter(
-                estado=Ficha.Estado.ACTIVA,
-                version__modulos=asignatura.modulo,
+            # MODIFICACIÓN (Módulo 8 - Competencias): mismo fix que en
+            # AsignaturaListView — comprobaba "existe alguna ficha activa
+            # con este módulo" en vez de "el estudiante está inscrito en
+            # una ficha activa con este módulo", dejando ver el detalle de
+            # asignaturas de programas ajenos al estudiante.
+            from ficha.models.ficha_estudiante_model import FichaEstudiante
+            tiene_ficha = FichaEstudiante.objects.filter(
+                estudiante=user, activo=True,
+                ficha__estado=Ficha.Estado.ACTIVA,
+                ficha__version__modulos=asignatura.modulo,
             ).exists()
             if not tiene_ficha:
                 return Response(

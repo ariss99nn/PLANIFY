@@ -73,6 +73,29 @@ class Programa(models.Model):
     # que el backend pueda leer sin importar el nivel. Ejemplo oficial SENA
     # usado como referencia: Tecnólogo = 9 trimestres totales
     # (7 lectivos + 2 productivos).
+    #
+    # MODIFICACIÓN (más automatización, cifras oficiales SENA):
+    #   - Técnico: antes no tenía 'horas_lectivas'/'horas_practicas' de
+    #     referencia (hueco: el formulario no sugería nada y el cálculo de
+    #     horas/semana de `ficha_calculo_service` dependía de que el
+    #     usuario las llenara a ciegas). Fuente oficial: un Técnico dura
+    #     ≈12-15 meses, ≈2.208-2.640 horas totales, repartidas en Etapa
+    #     Lectiva (≈1.320 h, teoría+práctica en el centro/virtual) + Etapa
+    #     Productiva (≈6 meses, ≈880-1.320 h en un entorno laboral real).
+    #     `horas_lectivas`/`horas_practicas` representan solo el currículo
+    #     de la Etapa Lectiva (la Etapa Productiva no es currículo, se
+    #     mide en `trimestres_productivos`, ver más abajo); se reparten
+    #     con la misma proporción teoría/práctica usada como referencia
+    #     para Tecnología (3120:864 ≈ 78:22) aplicada a 1.320 h totales.
+    #     Los rangos oficiales completos (`horas_totales_min/max`,
+    #     `horas_etapa_productiva_min/max`, `duracion_meses_min/max`) se
+    #     exponen como referencia informativa (no bloquean el guardado:
+    #     a diferencia de Curso Corto, el SENA no publica un rango cerrado
+    #     único por programa técnico, solo un aproximado por nivel).
+    #   - Curso Corto: se agrega 'horas_lectivas_sugerida' (40, la
+    #     duración más común según fuente oficial) en vez de que el
+    #     frontend calculara el punto medio del rango (60h, un valor que
+    #     en la práctica casi ningún curso corto usa).
     PRESETS = {
         Nivel.TECNOLOGIA: {
             'trimestres_totales': 7,       # trimestres lectivos
@@ -89,6 +112,19 @@ class Programa(models.Model):
             'meses_lectivo_aprox': 6,
             'meses_productivo_aprox': 6,
             'duracion_meses_aprox': 12,
+            'duracion_meses_min': 12,
+            'duracion_meses_max': 15,
+            # Etapa Lectiva (≈1.320 h totales), repartidas teoría/práctica
+            # con la misma proporción de referencia usada en Tecnología.
+            'horas_lectivas': 1040,
+            'horas_practicas': 280,
+            # Referencia informativa completa del nivel (no se valida en
+            # clean(): son aproximados, no un rango cerrado por programa).
+            'horas_etapa_lectiva_aprox': 1320,
+            'horas_etapa_productiva_min': 880,
+            'horas_etapa_productiva_max': 1320,
+            'horas_totales_min': 2208,
+            'horas_totales_max': 2640,
             'permite_cadena_formacion': False,
         },
         Nivel.CURSO_CORTO: {
@@ -96,6 +132,10 @@ class Programa(models.Model):
             'trimestres_productivos': 0,   # los cursos cortos no tienen etapa productiva
             'horas_lectivas_min': 40,
             'horas_lectivas_max': 80,
+            # Duración más común según fuente oficial: la mayoría de
+            # cursos cortos usan exactamente 40 h, no el punto medio del
+            # rango (60 h).
+            'horas_lectivas_sugerida': 40,
             'horas_practicas': 0,
             'permite_cadena_formacion': False,
         },
@@ -161,3 +201,39 @@ class Programa(models.Model):
         7 + 2 = 9 para Tecnólogo, siguiendo el ejemplo oficial del SENA.
         """
         return self.trimestres_totales + self.trimestres_productivos_efectivos
+
+    @property
+    def duracion_estimada_semanas(self):
+        """
+        MODIFICACIÓN (más automatización): duración total estimada del
+        programa en semanas, calculada en vivo a partir de
+        `trimestres_formacion_totales` (lectiva + productiva) — a
+        diferencia de `PRESETS[nivel]['duracion_meses_aprox']`, que es
+        solo un texto de ayuda estático para precargar el formulario, este
+        valor se recalcula siempre con los trimestres reales guardados en
+        el programa (incluido cualquier override de
+        `trimestres_productivos`), así que nunca queda desincronizado si
+        alguien edita esos campos.
+
+        Reutiliza las mismas constantes de `ficha_calculo_service`
+        (12 semanas por trimestre + 1 semana de receso entre trimestres
+        lectivos) para que la duración del programa y la de una ficha
+        concreta de ese programa sean consistentes. Import perezoso para
+        evitar el ciclo de imports programa <-> ficha (ficha_calculo_service
+        ya importa `Programa` a nivel de módulo).
+        """
+        from ficha.services.ficha_calculo_service import (
+            SEMANAS_POR_TRIMESTRE,
+            SEMANAS_VACACIONES_ENTRE_TRIMESTRES,
+        )
+        trimestres = self.trimestres_formacion_totales
+        if trimestres <= 0:
+            return 0
+        semanas_receso = max(0, trimestres - 1) * SEMANAS_VACACIONES_ENTRE_TRIMESTRES
+        return trimestres * SEMANAS_POR_TRIMESTRE + semanas_receso
+
+    @property
+    def duracion_estimada_meses(self):
+        """Duración estimada en meses (redondeo al entero más cercano)."""
+        SEMANAS_POR_MES_PROMEDIO = 4.345  # 52 semanas / 12 meses
+        return round(self.duracion_estimada_semanas / SEMANAS_POR_MES_PROMEDIO)

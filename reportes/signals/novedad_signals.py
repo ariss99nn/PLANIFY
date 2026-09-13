@@ -64,10 +64,25 @@ def _resolver_destinatario_directo(novedad):
 
 @receiver(post_save, sender='reportes.Novedad')
 def emitir_alerta_desde_novedad(sender, instance, created, **kwargs):
-    if created:
-        _crear_alertas_desde_novedad_nueva(instance)
-    elif instance.atendida:
-        _resolver_alertas_de_novedad_atendida(instance)
+    # MODIFICACIÓN: `alertas.services.alerta_engine` (emitir_alerta /
+    # emitir_alerta_gestores) no existe en el repo -- probablemente un
+    # rediseño que quedó a medias. Sin este try/except, CUALQUIER
+    # creación de Novedad en toda la app (docentes_task, aulas_task,
+    # planificacion_task, y ahora también la asignación de permisos
+    # temporales) tumbaba con ModuleNotFoundError, silenciosamente hasta
+    # que algo intentaba crear una Novedad. Mismo principio que ya
+    # declara este archivo para _resolver_destinatario_directo: "nunca
+    # debe romper la creación de la Novedad".
+    try:
+        if created:
+            _crear_alertas_desde_novedad_nueva(instance)
+        elif instance.atendida:
+            _resolver_alertas_de_novedad_atendida(instance)
+    except Exception:
+        logger.exception(
+            'No se pudo propagar la Novedad %s al pipeline de alertas.',
+            instance.pk,
+        )
 
 
 def _crear_alertas_desde_novedad_nueva(instance):

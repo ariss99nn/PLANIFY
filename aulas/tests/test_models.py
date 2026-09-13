@@ -53,6 +53,25 @@ class BloqueModelTest(TestCase):
         b = make_bloque()
         self.assertFalse(bool(b.imagen))
 
+    def test_generar_codigo_ignora_palabra_generica_bloque(self):
+        self.assertEqual(Bloque.generar_codigo('Bloque C'), 'C')
+        self.assertEqual(Bloque.generar_codigo('bloque B'), 'B')
+
+    def test_generar_codigo_usa_iniciales_de_palabras_significativas(self):
+        self.assertEqual(Bloque.generar_codigo('Bloque Test de Verificacion'), 'TV')
+
+    def test_generar_codigo_evita_colision_con_sufijo_numerico(self):
+        make_bloque(nombre='Bloque Norte', codigo='N')
+        self.assertEqual(Bloque.generar_codigo('Nuevo'), 'N2')
+        make_bloque(nombre='Nuevo', codigo='N2')
+        self.assertEqual(Bloque.generar_codigo('Norteño'), 'N3')
+
+    def test_generar_codigo_excluye_pk_propio_al_editar(self):
+        b = make_bloque(nombre='Bloque X', codigo='X')
+        # Al recalcular para el mismo bloque (excluyéndolo), su propio
+        # código no cuenta como colisión.
+        self.assertEqual(Bloque.generar_codigo('Bloque X', excluir_pk=b.pk), 'X')
+
 
 class EquipamientoModelTest(TestCase):
 

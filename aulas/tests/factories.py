@@ -15,14 +15,19 @@ from aulas.models.equipamiento_model import Equipamiento
 from aulas.models.aula_model import Aula
 
 
-def make_bloque(nombre=None, pisos=3, capacidad_maxima=200, **kwargs):
+def make_bloque(nombre=None, codigo=None, pisos=3, capacidad_maxima=200, **kwargs):
     counter = Bloque.objects.count()
     nombre_final = nombre or f'Bloque Test {counter}'
     while Bloque.objects.filter(nombre=nombre_final).exists():
         counter += 1
         nombre_final = nombre or f'Bloque Test {counter}'
+    codigo_final = codigo or f'T{counter}'
+    while Bloque.objects.filter(codigo=codigo_final).exists():
+        counter += 1
+        codigo_final = codigo or f'T{counter}'
     return Bloque.objects.create(
         nombre=nombre_final,
+        codigo=codigo_final,
         pisos=pisos,
         capacidad_maxima=capacidad_maxima,
         **kwargs,

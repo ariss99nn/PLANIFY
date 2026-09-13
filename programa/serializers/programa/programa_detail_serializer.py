@@ -21,6 +21,11 @@ class ProgramaDetailSerializer(serializers.ModelSerializer):
     # 9 para Tecnólogo (7 lectivos + 2 productivos).
     trimestres_productivos_efectivos = serializers.IntegerField(read_only=True)
     trimestres_formacion_totales = serializers.IntegerField(read_only=True)
+    # MODIFICACIÓN (más automatización): duración total estimada
+    # (lectiva + productiva) calculada en vivo a partir de los
+    # trimestres reales del programa. Ver Programa.duracion_estimada_*.
+    duracion_estimada_semanas = serializers.IntegerField(read_only=True)
+    duracion_estimada_meses = serializers.IntegerField(read_only=True)
     versiones = serializers.SerializerMethodField()
 
     class Meta:
@@ -34,6 +39,7 @@ class ProgramaDetailSerializer(serializers.ModelSerializer):
             'trimestres_cadena',
             'trimestres_productivos', 'trimestres_productivos_efectivos',
             'trimestres_formacion_totales',
+            'duracion_estimada_semanas', 'duracion_estimada_meses',
             'versiones',
             'created_at', 'updated_at',
         ]
