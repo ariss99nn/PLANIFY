@@ -1,8 +1,6 @@
 // lib/features/aulas/data/models/aula_model.dart
 
 import '../../domain/entities/aula_entity.dart';
-import '../../domain/entities/bloque_entity.dart';
-import '../../domain/entities/equipamiento_entity.dart';
 import 'bloque_model.dart';
 import 'equipamiento_model.dart';
 
@@ -60,24 +58,11 @@ class AulaModel {
         tipoAulaDisplay: tipoAulaDisplay,
         estado:          estado,
         estadoDisplay:   estadoDisplay,
-        bloque:          BloqueEntity(
-          id:              bloque.id,
-          nombre:          bloque.nombre,
-          pisos:           bloque.pisos,
-          capacidadMaxima: bloque.capacidadMaxima,
-          estado:          bloque.estado,
-          estadoDisplay:   bloque.estadoDisplay,
-        ),
+        bloque:          bloque.toEntity(),
         piso:             piso,
         descripcion:      descripcion,
         imagenUrl:        imagenUrl,
-        equipamiento:     equipamiento.map((e) => EquipamientoEntity(
-          id:            e.id,
-          nombre:        e.nombre,
-          cantidad:      e.cantidad,
-          estado:        e.estado,
-          estadoDisplay: e.estadoDisplay,
-        )).toList(),
+        equipamiento:     equipamiento.map((e) => e.toEntity()).toList(),
       );
 }
 
@@ -90,7 +75,9 @@ class AulaResumenModel {
   final String estado;
   final String estadoDisplay;
   final String bloqueNombre;
+  final String bloqueCodigo;
   final int piso;
+  final String? imagenUrl;
 
   const AulaResumenModel({
     required this.id,
@@ -101,7 +88,9 @@ class AulaResumenModel {
     required this.estado,
     required this.estadoDisplay,
     required this.bloqueNombre,
+    required this.bloqueCodigo,
     required this.piso,
+    this.imagenUrl,
   });
 
   factory AulaResumenModel.fromJson(Map<String, dynamic> json) => AulaResumenModel(
@@ -113,7 +102,9 @@ class AulaResumenModel {
         estado:          json['estado'] as String,
         estadoDisplay:   json['estado_display'] as String,
         bloqueNombre:    json['bloque_nombre'] as String,
+        bloqueCodigo:    json['bloque_codigo'] as String? ?? '',
         piso:            json['piso'] as int,
+        imagenUrl:       json['imagen'] as String?,
       );
 
   AulaResumenEntity toEntity() => AulaResumenEntity(
@@ -125,6 +116,8 @@ class AulaResumenModel {
         estado:          estado,
         estadoDisplay:   estadoDisplay,
         bloqueNombre:    bloqueNombre,
+        bloqueCodigo:    bloqueCodigo,
         piso:            piso,
+        imagenUrl:       imagenUrl,
       );
 }

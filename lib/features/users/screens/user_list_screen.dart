@@ -6,6 +6,8 @@ import '../../../core/api/api_service.dart';
 import '../../../core/theme/theme.dart';
 import '../../auth/models/user_model.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../core/widgets/cyber_home_back_button.dart';
+import 'permisos_temporales_screen.dart';
 
 class UserListScreen extends StatefulWidget {
   const UserListScreen({super.key});
@@ -261,6 +263,7 @@ class _UserListScreenState extends State<UserListScreen> {
     return Scaffold(
       // 👇 AppBar con color oscuro del tema y tipografía seria
       appBar: AppBar(
+        leading: const CyberHomeBackButton(),
         backgroundColor: AppTheme.background,
         foregroundColor: AppTheme.textPrimary,
         elevation: 0,
@@ -278,6 +281,17 @@ class _UserListScreenState extends State<UserListScreen> {
           child: Container(height: 1, color: AppTheme.border),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.admin_panel_settings_outlined,
+                color: AppTheme.primary),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const PermisosTemporalesScreen(),
+              ),
+            ),
+            tooltip: 'Permisos temporales',
+          ),
           IconButton(
             icon: const Icon(Icons.refresh, color: AppTheme.primary),
             onPressed: () => context.read<UserProvider>().fetchUsers(

@@ -17,6 +17,7 @@ import '../../domain/usecases/aula/obtener_aula_usecase.dart';
 import '../../domain/usecases/aula/crear_aula_usecase.dart';
 import '../../domain/usecases/aula/actualizar_aula_usecase.dart';
 import '../../domain/usecases/aula/actualizar_estado_aula_usecase.dart';
+import '../../domain/usecases/aula/eliminar_aula_usecase.dart';
 
 enum AulaStatus { idle, loading, success, error }
 
@@ -26,6 +27,7 @@ class AulaProvider extends ChangeNotifier {
   late final CrearAulaUseCase           _crearAula;
   late final ActualizarAulaUseCase      _actualizarAula;
   late final ActualizarEstadoAulaUseCase _actualizarEstado;
+  late final EliminarAulaUseCase        _eliminarAula;
 
   final BloqueRepository       _bloqueRepo;
   final EquipamientoRepository _equipamientoRepo;
@@ -42,6 +44,7 @@ class AulaProvider extends ChangeNotifier {
     _crearAula        = CrearAulaUseCase(repo);
     _actualizarAula   = ActualizarAulaUseCase(repo);
     _actualizarEstado = ActualizarEstadoAulaUseCase(repo);
+    _eliminarAula     = EliminarAulaUseCase(repo);
   }
 
   // ── Lista ────────────────────────────────────────────────────────────────
@@ -160,6 +163,9 @@ class AulaProvider extends ChangeNotifier {
       await _crearAula(fields, imagen: imagen, equipamientoIds: equipamientoIds);
       formStatus = AulaStatus.success;
       await fetchAulas();
+      // Refresca el catálogo de bloques para que "siguiente_codigo_aula"
+      // quede al día si se sigue creando otra aula en el mismo bloque.
+      await fetchBloques();
       notifyListeners();
       return true;
     } catch (e) {
@@ -183,11 +189,33 @@ class AulaProvider extends ChangeNotifier {
       selected   = await _actualizarAula(id, fields, imagen: imagen, equipamientoIds: equipamientoIds);
       formStatus = AulaStatus.success;
       await fetchAulas();
+      await fetchBloques();
       notifyListeners();
       return true;
     } catch (e) {
       formStatus = AulaStatus.error;
       formError  = _friendlyError(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  AulaStatus deleteStatus = AulaStatus.idle;
+  String? deleteError;
+
+  Future<bool> eliminarAula(int id, {required String confirmarCodigo}) async {
+    deleteStatus = AulaStatus.loading;
+    deleteError  = null;
+    notifyListeners();
+    try {
+      await _eliminarAula(id, confirmarCodigo: confirmarCodigo);
+      deleteStatus = AulaStatus.success;
+      await fetchAulas();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      deleteStatus = AulaStatus.error;
+      deleteError  = _friendlyError(e);
       notifyListeners();
       return false;
     }

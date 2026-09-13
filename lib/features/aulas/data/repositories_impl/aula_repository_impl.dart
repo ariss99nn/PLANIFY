@@ -68,4 +68,9 @@ class AulaRepositoryImpl implements AulaRepository {
   @override
   Future<void> updateEstado(int id, String estado) =>
       _datasource.updateEstado(id, estado);
+
+  @override
+  Future<void> eliminarAula(int id, {required String confirmarCodigo}) {
+    return _datasource.eliminarAula(id, confirmarCodigo: confirmarCodigo);
+  }
 }

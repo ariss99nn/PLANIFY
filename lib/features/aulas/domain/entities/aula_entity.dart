@@ -42,7 +42,9 @@ class AulaResumenEntity {
   final String estado;
   final String estadoDisplay;
   final String bloqueNombre;
+  final String bloqueCodigo;
   final int piso;
+  final String? imagenUrl;
 
   const AulaResumenEntity({
     required this.id,
@@ -53,6 +55,8 @@ class AulaResumenEntity {
     required this.estado,
     required this.estadoDisplay,
     required this.bloqueNombre,
+    required this.bloqueCodigo,
     required this.piso,
+    this.imagenUrl,
   });
 }

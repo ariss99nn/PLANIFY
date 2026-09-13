@@ -20,6 +20,7 @@ class DocenteDetailView extends StatefulWidget {
   final void Function(int id) onEditTap;
   final void Function(int id) onDisponibilidadTap;
   final void Function(int id) onHabilitacionesTap;
+  final VoidCallback onBack;
 
   const DocenteDetailView({
     super.key,
@@ -27,6 +28,7 @@ class DocenteDetailView extends StatefulWidget {
     required this.onEditTap,
     required this.onDisponibilidadTap,
     required this.onHabilitacionesTap,
+    required this.onBack,
   });
 
   @override
@@ -305,6 +307,11 @@ class _DocenteDetailViewState extends State<DocenteDetailView> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Volver',
+          onPressed: widget.onBack,
+        ),
         title: const Text('Detalle Docente'),
         backgroundColor: AppTheme.background,
         foregroundColor: AppTheme.textPrimary,
@@ -455,11 +462,13 @@ class _DocenteDetailViewState extends State<DocenteDetailView> {
 class DocenteEditView extends StatefulWidget {
   final int docenteId;
   final VoidCallback onUpdated;
+  final VoidCallback onBack;
 
   const DocenteEditView({
     super.key,
     required this.docenteId,
     required this.onUpdated,
+    required this.onBack,
   });
 
   @override
@@ -627,6 +636,11 @@ class _DocenteEditViewState extends State<DocenteEditView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Volver',
+          onPressed: widget.onBack,
+        ),
         title: const Text('Editar Docente'),
         backgroundColor: AppTheme.primary,
         foregroundColor: AppTheme.background,

@@ -21,6 +21,8 @@ class _UserCreateScreenState extends State<UserCreateScreen> {
   final emailCtrl     = TextEditingController();
   final passwordCtrl  = TextEditingController();
   final password2Ctrl = TextEditingController();
+  final telefonoCtrl  = TextEditingController();
+  final direccionCtrl = TextEditingController();
   final _formKey      = GlobalKey<FormState>();
   final _picker       = ImagePicker();
 
@@ -107,12 +109,14 @@ class _UserCreateScreenState extends State<UserCreateScreen> {
 
     try {
       await UserService.createUser(
-        nombre:   nombreCtrl.text.trim(),
-        apellido: apellidoCtrl.text.trim(),
-        email:    emailCtrl.text.trim().toLowerCase(),
-        password: passwordCtrl.text,
-        rol:      selectedRol,
-        imagen:   _imagenXFile,
+        nombre:    nombreCtrl.text.trim(),
+        apellido:  apellidoCtrl.text.trim(),
+        email:     emailCtrl.text.trim().toLowerCase(),
+        password:  passwordCtrl.text,
+        rol:       selectedRol,
+        telefono:  telefonoCtrl.text,
+        direccion: direccionCtrl.text,
+        imagen:    _imagenXFile,
       );
 
       if (!mounted) return;
@@ -148,6 +152,8 @@ class _UserCreateScreenState extends State<UserCreateScreen> {
     emailCtrl.dispose();
     passwordCtrl.dispose();
     password2Ctrl.dispose();
+    telefonoCtrl.dispose();
+    direccionCtrl.dispose();
     super.dispose();
   }
 
@@ -298,6 +304,27 @@ class _UserCreateScreenState extends State<UserCreateScreen> {
                     return 'Las contraseñas no coinciden';
                   return null;
                 },
+              ),
+              const SizedBox(height: 16),
+
+              // ── Teléfono (opcional) ──────────────────────────────
+              TextFormField(
+                controller: telefonoCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Teléfono (opcional)',
+                  prefixIcon: Icon(Icons.phone),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // ── Dirección (opcional) ─────────────────────────────
+              TextFormField(
+                controller: direccionCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Dirección (opcional)',
+                  prefixIcon: Icon(Icons.home_outlined),
+                ),
               ),
               const SizedBox(height: 16),
 

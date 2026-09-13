@@ -210,8 +210,8 @@ class _CompetenciaDetailScreenState extends State<CompetenciaDetailScreen> {
                               ),
                               _LabelValue(
                                 label: 'Inducción activa',
-                                value: item.inductionActiva ? 'Sí' : 'No',
-                                valueColor: item.inductionActiva
+                                value: item.induccionActiva ? 'Sí' : 'No',
+                                valueColor: item.induccionActiva
                                     ? CT.primary
                                     : CT.textSec,
                               ),
@@ -271,8 +271,8 @@ class _CompetenciaDetailScreenState extends State<CompetenciaDetailScreen> {
                             else
                               ...item.resultados.take(5).map(
                                     (r) => _CompactItem(
-                                      code: r['codigo'] as String? ?? '',
-                                      name: r['descripcion'] as String? ?? '',
+                                      code: r.codigo,
+                                      name: r.descripcion,
                                       color: CT.accent,
                                     ),
                                   ),

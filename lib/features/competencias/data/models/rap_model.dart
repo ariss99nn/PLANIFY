@@ -1,48 +1,45 @@
-class RapItem {
-  final int     id;
-  final int?    competenciaId;
-  final String? competenciaNombre;
-  final String? competenciaCodigo;
-  final String? competenciaTipo;
-  final String  codigo;
-  final String  descripcion;
-  final String  criteriosEvaluacion;
-  final DateTime? createdAt;
-  final DateTime? updatedAt;
+// lib/features/competencias/data/models/rap_model.dart
+import '../../domain/entities/rap_entity.dart';
 
-  const RapItem({
-    required this.id,
-    this.competenciaId,
-    this.competenciaNombre,
-    this.competenciaCodigo,
-    this.competenciaTipo,
-    required this.codigo,
-    required this.descripcion,
-    this.criteriosEvaluacion = '',
-    this.createdAt,
-    this.updatedAt,
+class RapModel extends RapEntity {
+  const RapModel({
+    required super.id,
+    super.competenciaId,
+    super.competenciaNombre,
+    super.competenciaCodigo,
+    super.competenciaTipo,
+    required super.codigo,
+    required super.descripcion,
+    super.criteriosEvaluacion,
+    super.createdAt,
+    super.updatedAt,
   });
 
-  factory RapItem.fromListJson(Map<String, dynamic> j) {
-    return RapItem(
-      id:                j['id']                 as int,
-      competenciaNombre: j['competencia_nombre']  as String?,
-      codigo:            j['codigo']              as String,
-      descripcion:       j['descripcion']         as String,
+  /// RAPListSerializer: usado en el listado propio de RAP y anidado en
+  /// `CompetenciaDetailSerializer.get_resultados`.
+  factory RapModel.fromListJson(Map<String, dynamic> j) {
+    return RapModel(
+      id: j['id'] as int,
+      competenciaNombre: j['competencia_nombre'] as String?,
+      codigo: j['codigo'] as String,
+      descripcion: j['descripcion'] as String,
     );
   }
 
-  factory RapItem.fromDetailJson(Map<String, dynamic> j) {
+  /// RAPDetailSerializer: trae la competencia completa embebida (no solo
+  /// el nombre), aplanada aquí en campos sueltos para no forzar a las
+  /// pantallas a navegar un objeto anidado por una sola vez de uso.
+  factory RapModel.fromDetailJson(Map<String, dynamic> j) {
     final comp = j['competencia'] as Map<String, dynamic>?;
-    return RapItem(
-      id:                   j['id']                     as int,
-      competenciaId:        comp?['id']                 as int?,
-      competenciaNombre:    comp?['nombre']             as String?,
-      competenciaCodigo:    comp?['codigo']             as String?,
-      competenciaTipo:      comp?['tipo']               as String?,
-      codigo:               j['codigo']                 as String,
-      descripcion:          j['descripcion']            as String,
-      criteriosEvaluacion:  (j['criterios_evaluacion'] as String?) ?? '',
+    return RapModel(
+      id: j['id'] as int,
+      competenciaId: comp?['id'] as int?,
+      competenciaNombre: comp?['nombre'] as String?,
+      competenciaCodigo: comp?['codigo'] as String?,
+      competenciaTipo: comp?['tipo'] as String?,
+      codigo: j['codigo'] as String,
+      descripcion: j['descripcion'] as String,
+      criteriosEvaluacion: (j['criterios_evaluacion'] as String?) ?? '',
       createdAt: j['created_at'] != null
           ? DateTime.tryParse(j['created_at'] as String)
           : null,

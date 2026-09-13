@@ -29,4 +29,6 @@ abstract class BloqueRepository {
     Map<String, String> fields, {
     XFile? imagen,
   });
+
+  Future<void> eliminarBloque(int id, {required String confirmarCodigo});
 }

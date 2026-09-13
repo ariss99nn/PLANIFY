@@ -1,18 +1,29 @@
 import 'package:flutter/foundation.dart';
 
-import '../../data/models/asignatura_model.dart';
+import '../../domain/entities/asignatura_entity.dart';
 import '../../data/repositories_impl/asignatura_repository_impl.dart';
 import '../../domain/repositories/asignatura_repository.dart';
+import '../../domain/usecases/competencia_usecases.dart';
 import '../../../../core/models/paginated_response.dart';
 import '../../../../core/api/api_service.dart';
 
 class AsignaturaProvider extends ChangeNotifier {
-  AsignaturaProvider({AsignaturaRepository? repo})
-      : _repo = repo ?? const AsignaturaRepositoryImpl();
+  late final ListAsignaturasUseCase _list;
+  late final GetAsignaturaUseCase _get;
+  late final CreateAsignaturaUseCase _create;
+  late final UpdateAsignaturaUseCase _update;
+  late final DeleteAsignaturaUseCase _delete;
 
-  final AsignaturaRepository _repo;
+  AsignaturaProvider({AsignaturaRepository? repo}) {
+    final repository = repo ?? const AsignaturaRepositoryImpl();
+    _list = ListAsignaturasUseCase(repository);
+    _get = GetAsignaturaUseCase(repository);
+    _create = CreateAsignaturaUseCase(repository);
+    _update = UpdateAsignaturaUseCase(repository);
+    _delete = DeleteAsignaturaUseCase(repository);
+  }
 
-  List<AsignaturaItem> _items     = [];
+  List<AsignaturaEntity> _items     = [];
   bool                 _isLoading = false;
   String?              _error;
   int                  _page      = 1;
@@ -25,7 +36,7 @@ class AsignaturaProvider extends ChangeNotifier {
   String _estado = '';
   int?   _modulo;
 
-  AsignaturaItem? _detail;
+  AsignaturaEntity? _detail;
   bool            _isLoadingDetail = false;
   String?         _detailError;
 
@@ -33,7 +44,7 @@ class AsignaturaProvider extends ChangeNotifier {
   bool    _isDeleting = false;
   String? _saveError;
 
-  List<AsignaturaItem> get items           => _items;
+  List<AsignaturaEntity> get items   => _items;
   bool                 get isLoading       => _isLoading;
   String?              get error           => _error;
   int                  get currentPage     => _page;
@@ -44,7 +55,7 @@ class AsignaturaProvider extends ChangeNotifier {
   String               get tipo            => _tipo;
   String               get estado          => _estado;
   int?                 get modulo          => _modulo;
-  AsignaturaItem?      get detail          => _detail;
+  AsignaturaEntity?      get detail          => _detail;
   bool                 get isLoadingDetail => _isLoadingDetail;
   String?              get detailError     => _detailError;
   bool                 get isSaving        => _isSaving;
@@ -58,7 +69,7 @@ class AsignaturaProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final PaginatedResponse<AsignaturaItem> res = await _repo.list(
+      final PaginatedResponse<AsignaturaEntity> res = await _list(
         search:   _search,
         tipo:     _tipo,
         estado:   _estado,
@@ -102,7 +113,7 @@ class AsignaturaProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _detail = await _repo.get(id);
+      _detail = await _get(id);
     } on ApiException catch (e) {
       _detailError = e.message;
     } catch (_) {
@@ -113,12 +124,12 @@ class AsignaturaProvider extends ChangeNotifier {
     }
   }
 
-  Future<AsignaturaItem?> create(Map<String, dynamic> payload) async {
+  Future<AsignaturaEntity?> create(Map<String, dynamic> payload) async {
     _isSaving  = true;
     _saveError = null;
     notifyListeners();
     try {
-      final item = await _repo.create(payload);
+      final item = await _create(payload);
       await loadPage();
       return item;
     } on ApiException catch (e) {
@@ -133,12 +144,12 @@ class AsignaturaProvider extends ChangeNotifier {
     }
   }
 
-  Future<AsignaturaItem?> update(int id, Map<String, dynamic> payload) async {
+  Future<AsignaturaEntity?> update(int id, Map<String, dynamic> payload) async {
     _isSaving  = true;
     _saveError = null;
     notifyListeners();
     try {
-      final item = await _repo.update(id, payload);
+      final item = await _update(id, payload);
       _detail = item;
       await loadPage(page: _page);
       return item;
@@ -158,7 +169,7 @@ class AsignaturaProvider extends ChangeNotifier {
     _isDeleting = true;
     notifyListeners();
     try {
-      await _repo.delete(id);
+      await _delete(id);
       _items.removeWhere((e) => e.id == id);
       _total = (_total - 1).clamp(0, 9999);
       notifyListeners();
@@ -181,11 +192,11 @@ class AsignaturaProvider extends ChangeNotifier {
   // ── Listado completo para selects (ej: "Nueva competencia") ─────────────
   // Independiente de la paginación del listado principal: trae todas las
   // asignaturas activas de una sola vez para poblar un dropdown.
-  List<AsignaturaItem> _dropdownItems = [];
+  List<AsignaturaEntity> _dropdownItems = [];
   bool                 _isLoadingDropdown = false;
   String?              dropdownError;
 
-  List<AsignaturaItem> get dropdownItems     => _dropdownItems;
+  List<AsignaturaEntity> get dropdownItems     => _dropdownItems;
   bool                  get isLoadingDropdown => _isLoadingDropdown;
 
   Future<void> fetchAsignaturasForDropdown({bool force = false}) async {
@@ -195,7 +206,7 @@ class AsignaturaProvider extends ChangeNotifier {
     dropdownError = null;
     notifyListeners();
     try {
-      final res = await _repo.list(estado: 'ACTIVA', page: 1, pageSize: 500);
+      final res = await _list(estado: 'ACTIVA', page: 1, pageSize: 500);
       _dropdownItems = res.results;
     } on ApiException catch (e) {
       dropdownError = e.message;

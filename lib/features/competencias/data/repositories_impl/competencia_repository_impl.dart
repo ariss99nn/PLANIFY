@@ -10,7 +10,7 @@ class CompetenciaRepositoryImpl implements CompetenciaRepository {
       : _datasource = datasource ?? const CompetenciaRemoteDatasource();
 
   @override
-  Future<PaginatedResponse<CompetenciaItem>> list({
+  Future<PaginatedResponse<CompetenciaModel>> list({
     String? search,
     String? tipo,
     int?    asignatura,
@@ -26,18 +26,18 @@ class CompetenciaRepositoryImpl implements CompetenciaRepository {
       );
 
   @override
-  Future<CompetenciaItem> get(int id) => _datasource.getCompetencia(id);
+  Future<CompetenciaModel> get(int id) => _datasource.getCompetencia(id);
 
   @override
-  Future<CompetenciaItem> createPrincipal(Map<String, dynamic> payload) =>
+  Future<CompetenciaModel> createPrincipal(Map<String, dynamic> payload) =>
       _datasource.createCompetenciaPrincipal(payload);
 
   @override
-  Future<CompetenciaItem> createTransversal(Map<String, dynamic> payload) =>
+  Future<CompetenciaModel> createTransversal(Map<String, dynamic> payload) =>
       _datasource.createCompetenciaTransversal(payload);
 
   @override
-  Future<CompetenciaItem> update(int id, Map<String, dynamic> payload) =>
+  Future<CompetenciaModel> update(int id, Map<String, dynamic> payload) =>
       _datasource.updateCompetencia(id, payload);
 
   @override

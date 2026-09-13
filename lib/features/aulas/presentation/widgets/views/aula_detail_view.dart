@@ -43,7 +43,7 @@ class _AulaDetailViewState extends State<AulaDetailView> {
           child: Container(height: 1, color: AppTheme.border),
         ),
         actions: [
-          if (canWrite && provider.selected != null)
+          if (canWrite && provider.selected != null) ...[
             IconButton(
               icon: const Icon(Icons.edit_outlined),
               tooltip: 'Editar',
@@ -54,6 +54,12 @@ class _AulaDetailViewState extends State<AulaDetailView> {
                 ),
               ).then((_) => context.read<AulaProvider>().fetchAula(widget.aulaId)),
             ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              tooltip: 'Eliminar definitivamente',
+              onPressed: () => _eliminar(context, provider.selected!),
+            ),
+          ],
         ],
       ),
       body: switch (provider.detailStatus) {
@@ -69,6 +75,29 @@ class _AulaDetailViewState extends State<AulaDetailView> {
           ),
       },
     );
+  }
+
+  Future<void> _eliminar(BuildContext context, AulaEntity aula) async {
+    final confirmado = await confirmarEliminacionDefinitiva(
+      context,
+      entidad: 'el aula "${aula.codigoAula}"',
+      valorEsperado: aula.codigoAula,
+      etiquetaCampo: 'el código exacto (${aula.codigoAula})',
+      notaExtra: 'Si el aula está asignada en algún horario, no podrá '
+          'eliminarse hasta quitarla de ahí primero.',
+    );
+    if (!confirmado || !context.mounted) return;
+
+    final provider = context.read<AulaProvider>();
+    final ok = await provider.eliminarAula(aula.id, confirmarCodigo: aula.codigoAula);
+    if (!context.mounted) return;
+
+    if (ok) {
+      CyberSnackbar.success(context, 'Aula eliminada definitivamente.');
+      Navigator.pop(context);
+    } else {
+      CyberSnackbar.error(context, provider.deleteError ?? 'No se pudo eliminar el aula.');
+    }
   }
 }
 
@@ -94,12 +123,15 @@ class _AulaDetailBody extends StatelessWidget {
           if (aula.imagenUrl != null) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.network(
-                ApiService.buildMediaUrl(aula.imagenUrl)!,
-                height: 180,
+              child: Container(
+                height: 240,
                 width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                color: AppTheme.surfaceLight,
+                child: Image.network(
+                  ApiService.buildMediaUrl(aula.imagenUrl)!,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -125,12 +157,12 @@ class _AulaDetailBody extends StatelessWidget {
           const SizedBox(height: 20),
           Divider(color: AppTheme.border),
           const SizedBox(height: 12),
-          CyberDetailGrid(
+          CyberInfoList(
             items: [
-              CyberDetailGridItem(icon: Icons.category_outlined, label: 'Tipo', value: aula.tipoAulaDisplay),
-              CyberDetailGridItem(icon: Icons.people_outline, label: 'Capacidad', value: '${aula.capacidad} personas'),
-              CyberDetailGridItem(icon: Icons.business_outlined, label: 'Bloque', value: aula.bloque.nombre),
-              CyberDetailGridItem(icon: Icons.layers_outlined, label: 'Piso', value: 'Piso ${aula.piso}'),
+              CyberInfoListItem(icon: Icons.category_outlined, label: 'Tipo', value: aula.tipoAulaDisplay),
+              CyberInfoListItem(icon: Icons.people_outline, label: 'Capacidad', value: '${aula.capacidad} personas'),
+              CyberInfoListItem(icon: Icons.business_outlined, label: 'Bloque', value: aula.bloque.nombre),
+              CyberInfoListItem(icon: Icons.layers_outlined, label: 'Piso', value: 'Piso ${aula.piso}'),
             ],
           ),
           const SizedBox(height: 20),

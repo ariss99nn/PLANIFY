@@ -20,6 +20,7 @@ abstract interface class AlertaRemoteDatasource {
   Future<AlertaPageDto> listar({
     String? tipo,
     String? estado,
+    int? prioridad,
     bool soloNoLeidas,
     int page,
     int pageSize,
@@ -55,6 +56,7 @@ class AlertaRemoteDatasourceImpl implements AlertaRemoteDatasource {
   Future<AlertaPageDto> listar({
     String? tipo,
     String? estado,
+    int? prioridad,
     bool soloNoLeidas = false,
     int page = 1,
     int pageSize = 20,
@@ -63,6 +65,7 @@ class AlertaRemoteDatasourceImpl implements AlertaRemoteDatasource {
     final params = <String, String>{
       if (tipo != null) 'tipo': tipo,
       if (estado != null) 'estado': estado,
+      if (prioridad != null) 'prioridad': prioridad.toString(),
       if (soloNoLeidas) 'solo_no_leidas': 'true',
       'page': page.toString(),
       'page_size': pageSize.toString(),

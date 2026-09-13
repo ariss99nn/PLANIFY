@@ -63,15 +63,6 @@ class ExportacionRepositoryImpl implements ExportacionRepository {
     return token;
   }
 
-  /// Delega el guardado/descarga en la implementación correcta según
-  /// la plataforma (ver core/download/export_downloader.dart):
-  /// - Android/iOS/Desktop: escribe un archivo temporal real.
-  /// - Web: dispara la descarga del navegador directamente (Blob).
-  ///
-  /// Antes esto llamaba directamente a `path_provider` + `dart:io`,
-  /// que no tienen implementación en Flutter Web y producían
-  /// `MissingPluginException(getTemporaryDirectory)` al ejecutarse
-  /// en el navegador.
   Future<ExportResult> _persist(
     Uint8List          bytes,
     TipoExportacion    modulo,
@@ -80,12 +71,16 @@ class ExportacionRepositoryImpl implements ExportacionRepository {
     final stamp = DateTime.now().millisecondsSinceEpoch;
     final name  = '${modulo.value.toLowerCase()}_$stamp.${formato.extension}';
 
-    final saved = await saveExportBytes(bytes: bytes, fileName: name);
-
+    // MODIFICACIÓN: antes se usaba path_provider (getTemporaryDirectory)
+    // y dart:io File directamente, que no tienen implementación en Web
+    // y lanzaban MissingPluginException apenas se pedía exportar. En su
+    // lugar se usa saveExportBytes(), que ya resuelve por plataforma
+    // (Blob + <a download> en Web, archivo temporal real en el resto).
+    final resultado = await saveExportBytes(bytes: bytes, fileName: name);
     return ExportResult(
-      fileName:  saved.fileName,
-      sizeBytes: saved.sizeBytes,
-      filePath:  saved.filePath,
+      fileName:  resultado.fileName,
+      sizeBytes: resultado.sizeBytes,
+      filePath:  resultado.filePath,
     );
   }
 }

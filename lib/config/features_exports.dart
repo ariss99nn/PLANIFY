@@ -18,8 +18,10 @@ export 'package:frontend/features/auth/screens/verify_email_screen.dart';
 // USERS
 // ──────────────────────────────────────────────────────────────────────────────
 export 'package:frontend/features/users/providers/user_provider.dart';
+export 'package:frontend/features/users/providers/asignacion_permiso_provider.dart';
 export 'package:frontend/features/users/screens/user_create_screen.dart';
 export 'package:frontend/features/users/screens/user_list_screen.dart';
+export 'package:frontend/features/users/screens/permisos_temporales_screen.dart';
 export 'package:frontend/features/users/screens/user_retrieve_update_screen.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────

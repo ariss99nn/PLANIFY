@@ -29,4 +29,6 @@ abstract class AulaRepository {
   });
 
   Future<void> updateEstado(int id, String estado);
+
+  Future<void> eliminarAula(int id, {required String confirmarCodigo});
 }

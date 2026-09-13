@@ -65,6 +65,7 @@ class _AlertasScreenState extends State<AlertasScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const CyberHomeBackButton(),
         title: const Text(
           'ALERTAS',
           style: TextStyle(letterSpacing: 2.0, fontWeight: FontWeight.w700),
@@ -89,16 +90,19 @@ class _AlertasScreenState extends State<AlertasScreen> {
       body: Column(
         children: [
           // Selector fino: solo reconstruye los chips cuando cambian filtros.
-          Selector<AlertasProvider, (String?, String?)>(
-            selector: (_, p) => (p.filtroEstado, p.filtroTipo),
+          Selector<AlertasProvider, (String?, String?, int?)>(
+            selector: (_, p) => (p.filtroEstado, p.filtroTipo, p.filtroPrioridad),
             builder: (_, filtros, __) => AlertaFilterChips(
               filtroEstado: filtros.$1,
               filtroTipo: filtros.$2,
+              filtroPrioridad: filtros.$3,
               onFiltrosChanged: (estado, tipo) =>
                   context.read<AlertasProvider>().aplicarFiltros(
                         estado: estado,
                         tipo: tipo,
                       ),
+              onUrgentesToggle: () =>
+                  context.read<AlertasProvider>().alternarUrgentes(),
             ),
           ),
           const Expanded(child: _AlertasList()),

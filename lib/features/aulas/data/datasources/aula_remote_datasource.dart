@@ -117,4 +117,15 @@ class AulaRemoteDatasource {
       token: await _token(),
     );
   }
+
+  Future<void> eliminarAula(int id, {required String confirmarCodigo}) async {
+    await ApiService.delete(
+      '/aulas/$id/eliminar/',
+      token: await _token(),
+      data: {
+        'confirmacion': true,
+        'confirmar_codigo': confirmarCodigo.trim(),
+      },
+    );
+  }
 }

@@ -1,6 +1,8 @@
 // lib/features/docentes/presentation/screens/docente_gestion_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../home/providers/home_navigation_provider.dart';
 import '../widgets/views/docente_list_view.dart';
 import '../widgets/views/docente_detail_view.dart';
 import '../widgets/views/disponibilidad_view.dart';
@@ -87,11 +89,14 @@ class _DocenteGestionScreenState extends State<DocenteGestionScreen> {
         return DocenteListView(
           onDetail:    _goDetail,
           onCreateTap: _goCreate,
+          onBack: () =>
+              context.read<HomeNavigationProvider>().setCurrentIndex(0),
         );
 
       case _DocenteView.create:
         return DocenteCreateView(
           onCreated: _goList,
+          onBack:    _goList,
         );
 
       case _DocenteView.detail:
@@ -100,21 +105,27 @@ class _DocenteGestionScreenState extends State<DocenteGestionScreen> {
           onEditTap:          _goEdit,
           onDisponibilidadTap: _goDisponibilidad,
           onHabilitacionesTap: _goHabilitaciones,
+          onBack:             _goList,
         );
 
       case _DocenteView.edit:
         return DocenteEditView(
           docenteId: _selectedId!,
           onUpdated: () => _goDetail(_selectedId!),
+          onBack:    () => _goDetail(_selectedId!),
         );
 
       case _DocenteView.disponibilidad:
-        return DisponibilidadView(docenteId: _selectedId!);
+        return DisponibilidadView(
+          docenteId: _selectedId!,
+          onBack:    () => _goDetail(_selectedId!),
+        );
 
       case _DocenteView.habilitaciones:
         return HabilitacionView(
           docenteId: _selectedId,
           canManage: widget.canManage,
+          onBack:    () => _goDetail(_selectedId!),
         );
     }
   }

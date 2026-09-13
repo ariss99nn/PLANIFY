@@ -10,7 +10,7 @@ class AsignaturaRepositoryImpl implements AsignaturaRepository {
       : _datasource = datasource ?? const CompetenciaRemoteDatasource();
 
   @override
-  Future<PaginatedResponse<AsignaturaItem>> list({
+  Future<PaginatedResponse<AsignaturaModel>> list({
     String? search,
     String? tipo,
     String? estado,
@@ -28,14 +28,14 @@ class AsignaturaRepositoryImpl implements AsignaturaRepository {
       );
 
   @override
-  Future<AsignaturaItem> get(int id) => _datasource.getAsignatura(id);
+  Future<AsignaturaModel> get(int id) => _datasource.getAsignatura(id);
 
   @override
-  Future<AsignaturaItem> create(Map<String, dynamic> payload) =>
+  Future<AsignaturaModel> create(Map<String, dynamic> payload) =>
       _datasource.createAsignatura(payload);
 
   @override
-  Future<AsignaturaItem> update(int id, Map<String, dynamic> payload) =>
+  Future<AsignaturaModel> update(int id, Map<String, dynamic> payload) =>
       _datasource.updateAsignatura(id, payload);
 
   @override

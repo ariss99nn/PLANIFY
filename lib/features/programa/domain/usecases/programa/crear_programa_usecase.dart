@@ -16,6 +16,7 @@ class CrearProgramaUseCase {
     int trimestresTotales = 6,
     ProgramaTipoFormacion tipoFormacion = ProgramaTipoFormacion.porOferta,
     int? trimestresCadena,
+    int? trimestresProductivos,
   }) =>
       repository.create(
         nombre: nombre,
@@ -27,5 +28,6 @@ class CrearProgramaUseCase {
         trimestresTotales: trimestresTotales,
         tipoFormacion: tipoFormacion,
         trimestresCadena: trimestresCadena,
+        trimestresProductivos: trimestresProductivos,
       );
 }

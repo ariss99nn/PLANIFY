@@ -1,9 +1,10 @@
-/// Resultado de una exportación ya completada.
+/// Resultado de una exportación de datos.
 ///
-/// - En Android/iOS/Desktop, [filePath] apunta al archivo temporal
-///   escrito en disco (se puede abrir con `open_filex`).
-/// - En Web no existe una ruta de archivo real: la descarga ya fue
-///   disparada por el navegador, por lo que [filePath] es null.
+/// [filePath] solo aplica en Android/iOS/Desktop (archivo temporal real,
+/// abrible con `open_filex`). En Web no existe filesystem accesible: la
+/// descarga la dispara el propio navegador, así que [filePath] queda en
+/// null -- usar [isWeb] para distinguir ambos casos sin importar código
+/// específico de plataforma en la UI.
 class ExportResult {
   final String  fileName;
   final int     sizeBytes;

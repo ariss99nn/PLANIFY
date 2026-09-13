@@ -26,7 +26,6 @@ class FichaCreateView extends StatefulWidget {
 
 class _FichaCreateViewState extends State<FichaCreateView> {
   final _formKey         = GlobalKey<FormState>();
-  final _codigoCtrl      = TextEditingController();
   final _estudiantesCtrl = TextEditingController();
 
   String    _jornada         = 'MANANA';
@@ -59,7 +58,6 @@ class _FichaCreateViewState extends State<FichaCreateView> {
 
   @override
   void dispose() {
-    _codigoCtrl.dispose();
     _estudiantesCtrl.dispose();
     super.dispose();
   }
@@ -164,7 +162,6 @@ class _FichaCreateViewState extends State<FichaCreateView> {
     }
 
     final request = FichaCreateRequest(
-      codigoFicha:               _codigoCtrl.text.trim(),
       versionId:                 _version!.id,
       jornada:                   _jornada,
       // FIX: el cupo ya no se fuerza a 0 en cadena de formación —esa
@@ -228,12 +225,30 @@ class _FichaCreateViewState extends State<FichaCreateView> {
           padding: const EdgeInsets.all(20),
           children: [
             const FichaSeccionLabel('Identificación'),
-            TextFormField(
-              controller: _codigoCtrl,
-              style: const TextStyle(color: AppTheme.textPrimary),
-              decoration: _dec('Código de ficha', icon: Icons.tag),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Campo requerido' : null,
+            // MODIFICACIÓN (Módulo 1 - Fichas): antes había un
+            // TextFormField para escribir el código a mano. Ahora lo
+            // genera el servidor (patrón numérico SENA) al guardar, así
+            // que aquí solo se informa — no hay nada que el usuario deba
+            // completar.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceLight,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppTheme.border),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.tag, color: AppTheme.textSecondary.withOpacity(0.8), size: 20),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'El código de la ficha se genera automáticamente al guardar.',
+                      style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 14),
 

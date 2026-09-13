@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../data/models/competencia_model.dart';
+import '../../domain/entities/competencia_entity.dart';
 import '../../competencia_theme.dart';
 
 class CompetenciaCard extends StatelessWidget {
-  final CompetenciaItem item;
+  final CompetenciaEntity item;
   final VoidCallback?   onTap;
 
   const CompetenciaCard({super.key, required this.item, this.onTap});

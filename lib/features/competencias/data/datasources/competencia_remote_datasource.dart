@@ -15,7 +15,7 @@ class CompetenciaRemoteDatasource {
 
   static Future<String?> _token() => TokenStorage.getAccessToken();
 
-  Future<PaginatedResponse<AsignaturaItem>> listAsignaturas({
+  Future<PaginatedResponse<AsignaturaModel>> listAsignaturas({
     String? search,
     String? tipo,
     String? estado,
@@ -35,25 +35,25 @@ class CompetenciaRemoteDatasource {
         if (modulo != null)                      'modulo': '$modulo',
       },
     ) as Map<String, dynamic>;
-    return PaginatedResponse.fromJson(data, AsignaturaItem.fromListJson);
+    return PaginatedResponse.fromJson(data, AsignaturaModel.fromListJson);
   }
 
-  Future<AsignaturaItem> getAsignatura(int id) async {
+  Future<AsignaturaModel> getAsignatura(int id) async {
     final data = await ApiService.get('$_asig/$id/', token: await _token())
         as Map<String, dynamic>;
-    return AsignaturaItem.fromDetailJson(data);
+    return AsignaturaModel.fromDetailJson(data);
   }
 
-  Future<AsignaturaItem> createAsignatura(Map<String, dynamic> payload) async {
+  Future<AsignaturaModel> createAsignatura(Map<String, dynamic> payload) async {
     final data = await ApiService.post('$_asig/crear/',
         data: payload, token: await _token()) as Map<String, dynamic>;
-    return AsignaturaItem.fromDetailJson(data);
+    return AsignaturaModel.fromDetailJson(data);
   }
 
-  Future<AsignaturaItem> updateAsignatura(int id, Map<String, dynamic> payload) async {
+  Future<AsignaturaModel> updateAsignatura(int id, Map<String, dynamic> payload) async {
     final data = await ApiService.patch('$_asig/$id/editar/',
         data: payload, token: await _token()) as Map<String, dynamic>;
-    return AsignaturaItem.fromDetailJson(data);
+    return AsignaturaModel.fromDetailJson(data);
   }
 
   Future<void> deleteAsignatura(int id) async =>
@@ -61,7 +61,7 @@ class CompetenciaRemoteDatasource {
 
   // ── Competencias ──────────────────────────────────────────────────────────
 
-  Future<PaginatedResponse<CompetenciaItem>> listCompetencias({
+  Future<PaginatedResponse<CompetenciaModel>> listCompetencias({
     String? search,
     String? tipo,
     int?    asignatura,
@@ -79,31 +79,31 @@ class CompetenciaRemoteDatasource {
         if (asignatura != null)                      'asignatura': '$asignatura',
       },
     ) as Map<String, dynamic>;
-    return PaginatedResponse.fromJson(data, CompetenciaItem.fromListJson);
+    return PaginatedResponse.fromJson(data, CompetenciaModel.fromListJson);
   }
 
-  Future<CompetenciaItem> getCompetencia(int id) async {
+  Future<CompetenciaModel> getCompetencia(int id) async {
     final data = await ApiService.get('$_comp/$id/', token: await _token())
         as Map<String, dynamic>;
-    return CompetenciaItem.fromDetailJson(data);
+    return CompetenciaModel.fromDetailJson(data);
   }
 
-  Future<CompetenciaItem> createCompetenciaPrincipal(Map<String, dynamic> payload) async {
+  Future<CompetenciaModel> createCompetenciaPrincipal(Map<String, dynamic> payload) async {
     final data = await ApiService.post('$_comp/crear/',
         data: payload, token: await _token()) as Map<String, dynamic>;
-    return CompetenciaItem.fromDetailJson(data);
+    return CompetenciaModel.fromDetailJson(data);
   }
 
-  Future<CompetenciaItem> createCompetenciaTransversal(Map<String, dynamic> payload) async {
+  Future<CompetenciaModel> createCompetenciaTransversal(Map<String, dynamic> payload) async {
     final data = await ApiService.post('$_trans/crear/',
         data: payload, token: await _token()) as Map<String, dynamic>;
-    return CompetenciaItem.fromDetailJson(data);
+    return CompetenciaModel.fromDetailJson(data);
   }
 
-  Future<CompetenciaItem> updateCompetencia(int id, Map<String, dynamic> payload) async {
+  Future<CompetenciaModel> updateCompetencia(int id, Map<String, dynamic> payload) async {
     final data = await ApiService.patch('$_comp/$id/editar/',
         data: payload, token: await _token()) as Map<String, dynamic>;
-    return CompetenciaItem.fromDetailJson(data);
+    return CompetenciaModel.fromDetailJson(data);
   }
 
   Future<void> deleteCompetencia(int id) async =>
@@ -111,7 +111,7 @@ class CompetenciaRemoteDatasource {
 
   // ── RAPs ──────────────────────────────────────────────────────────────────
 
-  Future<PaginatedResponse<RapItem>> listRaps({
+  Future<PaginatedResponse<RapModel>> listRaps({
     String? search,
     int?    competencia,
     int     page     = 1,
@@ -127,25 +127,25 @@ class CompetenciaRemoteDatasource {
         if (competencia != null)                       'competencia': '$competencia',
       },
     ) as Map<String, dynamic>;
-    return PaginatedResponse.fromJson(data, RapItem.fromListJson);
+    return PaginatedResponse.fromJson(data, RapModel.fromListJson);
   }
 
-  Future<RapItem> getRap(int id) async {
+  Future<RapModel> getRap(int id) async {
     final data = await ApiService.get('$_rap/$id/', token: await _token())
         as Map<String, dynamic>;
-    return RapItem.fromDetailJson(data);
+    return RapModel.fromDetailJson(data);
   }
 
-  Future<RapItem> createRap(Map<String, dynamic> payload) async {
+  Future<RapModel> createRap(Map<String, dynamic> payload) async {
     final data = await ApiService.post('$_rap/crear/',
         data: payload, token: await _token()) as Map<String, dynamic>;
-    return RapItem.fromDetailJson(data);
+    return RapModel.fromDetailJson(data);
   }
 
-  Future<RapItem> updateRap(int id, Map<String, dynamic> payload) async {
+  Future<RapModel> updateRap(int id, Map<String, dynamic> payload) async {
     final data = await ApiService.patch('$_rap/$id/editar/',
         data: payload, token: await _token()) as Map<String, dynamic>;
-    return RapItem.fromDetailJson(data);
+    return RapModel.fromDetailJson(data);
   }
 
   Future<void> deleteRap(int id) async =>

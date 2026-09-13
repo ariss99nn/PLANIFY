@@ -1,18 +1,31 @@
 import 'package:flutter/foundation.dart';
 
-import '../../data/models/competencia_model.dart';
+import '../../domain/entities/competencia_entity.dart';
 import '../../data/repositories_impl/competencia_repository_impl.dart';
 import '../../domain/repositories/competencia_repository.dart';
+import '../../domain/usecases/competencia_usecases.dart';
 import '../../../../core/models/paginated_response.dart';
 import '../../../../core/api/api_service.dart';
 
 class CompetenciaProvider extends ChangeNotifier {
-  CompetenciaProvider({CompetenciaRepository? repo})
-      : _repo = repo ?? const CompetenciaRepositoryImpl();
+  late final ListCompetenciasUseCase _list;
+  late final GetCompetenciaUseCase _get;
+  late final CreateCompetenciaPrincipalUseCase _createPrincipal;
+  late final CreateCompetenciaTransversalUseCase _createTransversal;
+  late final UpdateCompetenciaUseCase _update;
+  late final DeleteCompetenciaUseCase _delete;
 
-  final CompetenciaRepository _repo;
+  CompetenciaProvider({CompetenciaRepository? repo}) {
+    final repository = repo ?? const CompetenciaRepositoryImpl();
+    _list = ListCompetenciasUseCase(repository);
+    _get = GetCompetenciaUseCase(repository);
+    _createPrincipal = CreateCompetenciaPrincipalUseCase(repository);
+    _createTransversal = CreateCompetenciaTransversalUseCase(repository);
+    _update = UpdateCompetenciaUseCase(repository);
+    _delete = DeleteCompetenciaUseCase(repository);
+  }
 
-  List<CompetenciaItem> _items     = [];
+  List<CompetenciaEntity> _items     = [];
   bool                  _isLoading = false;
   String?               _error;
   int                   _page      = 1;
@@ -24,7 +37,7 @@ class CompetenciaProvider extends ChangeNotifier {
   String _tipo         = '';
   int?   _asignaturaId;
 
-  CompetenciaItem? _detail;
+  CompetenciaEntity? _detail;
   bool             _isLoadingDetail = false;
   String?          _detailError;
 
@@ -32,7 +45,7 @@ class CompetenciaProvider extends ChangeNotifier {
   bool    _isDeleting = false;
   String? _saveError;
 
-  List<CompetenciaItem> get items           => _items;
+  List<CompetenciaEntity> get items => _items;
   bool                  get isLoading       => _isLoading;
   String?               get error           => _error;
   int                   get currentPage     => _page;
@@ -42,12 +55,12 @@ class CompetenciaProvider extends ChangeNotifier {
   String                get search          => _search;
   String                get tipo            => _tipo;
   int?                  get asignaturaId    => _asignaturaId;
-  CompetenciaItem?      get detail          => _detail;
-  bool                  get isLoadingDetail => _isLoadingDetail;
-  String?               get detailError     => _detailError;
-  bool                  get isSaving        => _isSaving;
-  bool                  get isDeleting      => _isDeleting;
-  String?               get saveError       => _saveError;
+  CompetenciaEntity?      get detail          => _detail;
+  bool                   get isLoadingDetail => _isLoadingDetail;
+  String?                get detailError     => _detailError;
+  bool                   get isSaving        => _isSaving;
+  bool                   get isDeleting      => _isDeleting;
+  String?                get saveError       => _saveError;
 
   Future<void> loadPage({int page = 1}) async {
     _isLoading = true;
@@ -56,7 +69,7 @@ class CompetenciaProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final PaginatedResponse<CompetenciaItem> res = await _repo.list(
+      final PaginatedResponse<CompetenciaEntity> res = await _list(
         search:     _search,
         tipo:       _tipo,
         asignatura: _asignaturaId,
@@ -97,7 +110,7 @@ class CompetenciaProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _detail = await _repo.get(id);
+      _detail = await _get(id);
     } on ApiException catch (e) {
       _detailError = e.message;
     } catch (_) {
@@ -108,12 +121,12 @@ class CompetenciaProvider extends ChangeNotifier {
     }
   }
 
-  Future<CompetenciaItem?> createPrincipal(Map<String, dynamic> payload) async {
+  Future<CompetenciaEntity?> createPrincipal(Map<String, dynamic> payload) async {
     _isSaving  = true;
     _saveError = null;
     notifyListeners();
     try {
-      final item = await _repo.createPrincipal(payload);
+      final item = await _createPrincipal(payload);
       await loadPage();
       return item;
     } on ApiException catch (e) {
@@ -128,12 +141,12 @@ class CompetenciaProvider extends ChangeNotifier {
     }
   }
 
-  Future<CompetenciaItem?> createTransversal(Map<String, dynamic> payload) async {
+  Future<CompetenciaEntity?> createTransversal(Map<String, dynamic> payload) async {
     _isSaving  = true;
     _saveError = null;
     notifyListeners();
     try {
-      final item = await _repo.createTransversal(payload);
+      final item = await _createTransversal(payload);
       await loadPage();
       return item;
     } on ApiException catch (e) {
@@ -148,12 +161,12 @@ class CompetenciaProvider extends ChangeNotifier {
     }
   }
 
-  Future<CompetenciaItem?> update(int id, Map<String, dynamic> payload) async {
+  Future<CompetenciaEntity?> update(int id, Map<String, dynamic> payload) async {
     _isSaving  = true;
     _saveError = null;
     notifyListeners();
     try {
-      final item = await _repo.update(id, payload);
+      final item = await _update(id, payload);
       _detail = item;
       await loadPage(page: _page);
       return item;
@@ -173,7 +186,7 @@ class CompetenciaProvider extends ChangeNotifier {
     _isDeleting = true;
     notifyListeners();
     try {
-      await _repo.delete(id);
+      await _delete(id);
       _items.removeWhere((e) => e.id == id);
       _total = (_total - 1).clamp(0, 9999);
       notifyListeners();
@@ -196,11 +209,11 @@ class CompetenciaProvider extends ChangeNotifier {
   // ── Listado completo para selects (ej: "Nuevo RAP") ─────────────────────
   // Independiente de la paginación del listado principal: trae todas las
   // competencias de una sola vez para poblar un dropdown.
-  List<CompetenciaItem> _dropdownItems = [];
+  List<CompetenciaEntity> _dropdownItems = [];
   bool                  _isLoadingDropdown = false;
   String?               dropdownError;
 
-  List<CompetenciaItem> get dropdownItems     => _dropdownItems;
+  List<CompetenciaEntity> get dropdownItems     => _dropdownItems;
   bool                   get isLoadingDropdown => _isLoadingDropdown;
 
   Future<void> fetchCompetenciasForDropdown({bool force = false}) async {
@@ -210,7 +223,7 @@ class CompetenciaProvider extends ChangeNotifier {
     dropdownError = null;
     notifyListeners();
     try {
-      final res = await _repo.list(page: 1, pageSize: 500);
+      final res = await _list(page: 1, pageSize: 500);
       _dropdownItems = res.results;
     } on ApiException catch (e) {
       dropdownError = e.message;

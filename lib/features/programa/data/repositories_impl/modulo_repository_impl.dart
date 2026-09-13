@@ -43,7 +43,7 @@ class ModuloRepositoryImpl implements ModuloRepository {
   Future<ModuloEntity> create({
     required int versionId,
     required String nombre,
-    required int orden,
+    int? orden,
     required int horasLectivas,
     required int horasPracticas,
     String descripcion = '',
@@ -52,7 +52,7 @@ class ModuloRepositoryImpl implements ModuloRepository {
     final model = await _datasource.create({
       'version': versionId,
       'nombre': nombre,
-      'orden': orden,
+      if (orden != null) 'orden': orden,
       'horas_lectivas': horasLectivas,
       'horas_practicas': horasPracticas,
       'descripcion': descripcion,

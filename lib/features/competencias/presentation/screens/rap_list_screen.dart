@@ -83,6 +83,7 @@ class _RapListScreenState extends State<RapListScreen> {
                   pinned: true,
                   backgroundColor: CT.background,
                   expandedHeight: 100,
+                  leading: const CyberHomeBackButton(),
                   flexibleSpace: FlexibleSpaceBar(
                     title: Text(
                       widget.competenciaNombre ?? 'Resultados de aprendizaje',

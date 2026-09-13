@@ -111,6 +111,16 @@ class ModuloProvider extends ChangeNotifier {
     }
   }
 
+  /// Módulos de una versión concreta, sin tocar el estado del listado
+  /// general (`items`/`isLoadingList`/paginación) -- se usa en el
+  /// formulario de creación para mostrar contexto (qué módulos ya existen
+  /// en esa versión) y sugerir el siguiente orden disponible, sin pisar
+  /// lo que esté mostrando la pestaña "Módulos" si está montada a la vez.
+  Future<List<ModuloResumenEntity>> fetchModulosDeVersion(int versionId) async {
+    final response = await _listarModulos(versionId: versionId, pageSize: 100);
+    return response.results;
+  }
+
   // ── Detalle ──────────────────────────────────────────────────────────
   ModuloEntity? selected;
   bool isLoadingDetail = false;
@@ -138,7 +148,7 @@ class ModuloProvider extends ChangeNotifier {
     required int versionId,
     required String nombre,
     String descripcion = '',
-    required int orden,
+    int? orden,
     required int horasLectivas,
     required int horasPracticas,
     ModuloEstado estado = ModuloEstado.activo,

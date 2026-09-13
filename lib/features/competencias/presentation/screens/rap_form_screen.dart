@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/models/rap_model.dart';
+import '../../domain/entities/rap_entity.dart';
 import '../providers/rap_provider.dart';
 import '../providers/competencia_provider.dart';
 import '../../competencia_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 
 class RapFormScreen extends StatefulWidget {
-  final RapItem? existing;
+  final RapEntity? existing;
   final int? preCompetenciaId;
 
   const RapFormScreen({super.key, this.existing, this.preCompetenciaId});
@@ -67,7 +67,7 @@ class _RapFormScreenState extends State<RapFormScreen> {
     final prov = context.read<RapProvider>();
     prov.clearSaveError();
 
-    RapItem? result;
+    RapEntity? result;
     if (_isEdit) {
       result = await prov.update(widget.existing!.id, {
         'descripcion':          _descripcion.text.trim(),

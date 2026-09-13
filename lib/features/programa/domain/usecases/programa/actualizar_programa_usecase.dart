@@ -17,6 +17,7 @@ class ActualizarProgramaUseCase {
     int? trimestresTotales,
     ProgramaTipoFormacion? tipoFormacion,
     int? trimestresCadena,
+    int? trimestresProductivos,
   }) =>
       repository.update(
         id: id,
@@ -29,5 +30,6 @@ class ActualizarProgramaUseCase {
         trimestresTotales: trimestresTotales,
         tipoFormacion: tipoFormacion,
         trimestresCadena: trimestresCadena,
+        trimestresProductivos: trimestresProductivos,
       );
 }

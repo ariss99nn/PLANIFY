@@ -154,8 +154,8 @@ class _AsignaturaDetailScreenState extends State<AsignaturaDetailScreen> {
                         children: [
                           _Chip(label: item.tipoDisplay, color: CT.primary),
                           _Chip(
-                            label: item.estado,
-                            color: item.estado == 'ACTIVA'
+                            label: item.estadoDisplay,
+                            color: item.isActiva
                                 ? CT.primary
                                 : CT.textSec,
                           ),
@@ -190,8 +190,8 @@ class _AsignaturaDetailScreenState extends State<AsignaturaDetailScreen> {
                               const SizedBox(height: 8),
                               ...item.competencias.map(
                                 (c) => _CompactItem(
-                                  code: c['codigo'] as String? ?? '',
-                                  name: c['nombre'] as String? ?? '',
+                                  code: c.codigo,
+                                  name: c.nombre,
                                   color: CT.principal,
                                 ),
                               ),
@@ -209,13 +209,16 @@ class _AsignaturaDetailScreenState extends State<AsignaturaDetailScreen> {
                                 'DOCENTES ASIGNADOS  •  ${item.docentesAsignados.length}',
                               ),
                               const SizedBox(height: 8),
+                              // MODIFICACIÓN (Módulo 8): antes leía
+                              // `d['docente']?['nombre']`, un shape que no
+                              // existe en HabilitacionDocenteListSerializer
+                              // (el nombre viaja plano en `docente_nombre`),
+                              // así que siempre caía al fallback 'Docente'.
+                              // Ahora usa la entidad tipada.
                               ...item.docentesAsignados.map(
                                 (d) => _CompactItem(
                                   code: '',
-                                  name: (d['docente']
-                                              as Map<String, dynamic>?)?[
-                                          'nombre'] as String? ??
-                                      'Docente',
+                                  name: d.docenteNombre,
                                   color: CT.accent,
                                 ),
                               ),

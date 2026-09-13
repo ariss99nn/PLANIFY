@@ -70,6 +70,7 @@ class _AsignaturaListScreenState extends State<AsignaturaListScreen> {
                   pinned: true,
                   backgroundColor: CT.background,
                   expandedHeight: 100,
+                  leading: const CyberHomeBackButton(),
                   flexibleSpace: const FlexibleSpaceBar(
                     title: Text('Asignaturas',
                         style: TextStyle(

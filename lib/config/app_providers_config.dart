@@ -9,12 +9,8 @@ class AppProvidersConfig {
   /// URL base del API
   final String apiUrl;
 
-  /// URL base del WebSocket
-  final String wsUrl;
-
   AppProvidersConfig({
     required this.apiUrl,
-    required this.wsUrl,
   });
 
   /// Retorna la lista de providers configurados y listos para usar
@@ -46,6 +42,9 @@ class AppProvidersConfig {
       ),
       ChangeNotifierProvider(
         create: (_) => UserProvider(),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => AsignacionPermisoProvider(),
       ),
 
       // ────────────────────────────────────────────────────────────────
@@ -149,6 +148,8 @@ class AppProvidersConfig {
         create: (_) => AnaliticaProvider(
           getDashboard: GetDashboardUseCase(analiticaRepo),
           getSnapshots: GetSnapshotsUseCase(analiticaRepo),
+          getAnalisisIA: GetAnalisisIAUseCase(analiticaRepo),
+          getAnalisisFiltrado: GetAnalisisFiltradoUseCase(analiticaRepo),
         ),
       ),
 
@@ -197,7 +198,6 @@ class AppProvidersConfig {
           return NotificacionesProvider(
             repository: NotificacionesRepositoryImpl(
               token: auth.accessToken!,
-              baseWsUrl: wsUrl.isNotEmpty ? wsUrl : 'ws://localhost:8000',
             ),
           );
         },

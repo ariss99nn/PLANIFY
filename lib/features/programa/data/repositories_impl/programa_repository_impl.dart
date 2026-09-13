@@ -50,6 +50,7 @@ class ProgramaRepositoryImpl implements ProgramaRepository {
     int trimestresTotales = 6,
     ProgramaTipoFormacion tipoFormacion = ProgramaTipoFormacion.porOferta,
     int? trimestresCadena,
+    int? trimestresProductivos,
   }) async {
     final model = await _datasource.create({
       'nombre': nombre,
@@ -61,6 +62,8 @@ class ProgramaRepositoryImpl implements ProgramaRepository {
       'trimestres_totales': trimestresTotales,
       'tipo_formacion': tipoFormacion.value,
       if (trimestresCadena != null) 'trimestres_cadena': trimestresCadena,
+      if (trimestresProductivos != null)
+        'trimestres_productivos': trimestresProductivos,
     });
     return model.toEntity();
   }
@@ -77,6 +80,7 @@ class ProgramaRepositoryImpl implements ProgramaRepository {
     int? trimestresTotales,
     ProgramaTipoFormacion? tipoFormacion,
     int? trimestresCadena,
+    int? trimestresProductivos,
   }) async {
     final model = await _datasource.update(id, {
       if (nombre != null) 'nombre': nombre,
@@ -88,6 +92,8 @@ class ProgramaRepositoryImpl implements ProgramaRepository {
       if (trimestresTotales != null) 'trimestres_totales': trimestresTotales,
       if (tipoFormacion != null) 'tipo_formacion': tipoFormacion.value,
       if (trimestresCadena != null) 'trimestres_cadena': trimestresCadena,
+      if (trimestresProductivos != null)
+        'trimestres_productivos': trimestresProductivos,
     });
     return model.toEntity();
   }

@@ -12,6 +12,7 @@ class AlertaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUnread = !alerta.isLeida;
+    final isUrgente = alerta.esUrgente;
     final cardColor = Theme.of(context).cardColor;
     final borderColor = Theme.of(context).dividerColor;
 
@@ -24,7 +25,10 @@ class AlertaCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: Border(
             left: isUnread
-                ? const BorderSide(color: AppTheme.primary, width: 3)
+                ? BorderSide(
+                    color: isUrgente ? AppTheme.alertaConflictoTexto : AppTheme.primary,
+                    width: isUrgente ? 4 : 3,
+                  )
                 : BorderSide.none,
             top: BorderSide(color: borderColor, width: 0.5),
             right: BorderSide(color: borderColor, width: 0.5),
@@ -44,14 +48,33 @@ class AlertaCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          alerta.tipoDisplay,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: _tipoColor(alerta.tipo),
+                        if (isUrgente) ...[
+                          const Icon(
+                            Icons.priority_high_rounded,
+                            size: 13,
+                            color: AppTheme.alertaConflictoTexto,
+                          ),
+                          const SizedBox(width: 2),
+                        ],
+                        Flexible(
+                          child: Text(
+                            alerta.tipoDisplay,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: _tipoColor(alerta.tipo),
+                            ),
                           ),
                         ),
+                        if (!alerta.esAutomatica) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.person_pin_circle_outlined,
+                            size: 12,
+                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.35),
+                          ),
+                        ],
                         const Spacer(),
                         Text(
                           _formatTime(alerta.fechaCreacion),
@@ -95,8 +118,8 @@ class AlertaCard extends StatelessWidget {
                   width: 7,
                   height: 7,
                   margin: const EdgeInsets.only(top: 4),
-                  decoration: const BoxDecoration(
-                    color: AppTheme.primary,
+                  decoration: BoxDecoration(
+                    color: isUrgente ? AppTheme.alertaConflictoTexto : AppTheme.primary,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -119,13 +142,73 @@ class AlertaCard extends StatelessWidget {
     return '${dt.day}/${dt.month}';
   }
 
-  static Color _tipoColor(TipoAlerta tipo) => switch (tipo) {
-        TipoAlerta.conflicto => AppTheme.alertaConflictoTexto,
-        TipoAlerta.disponibilidad => AppTheme.alertaDisponibilidadTexto,
-        TipoAlerta.sistema => AppTheme.alertaSistemaTexto,
-        TipoAlerta.desconocido => Colors.grey,
-      };
+  static Color _tipoColor(TipoAlerta tipo) => _visual(tipo).$3;
 }
+
+// ── Mapeo visual centralizado por tipo ──────────────────────────────────────
+// Un solo lugar para (icono, fondo, color de texto) de cada TipoAlerta.
+// Los tipos nuevos que aún no tengan una paleta propia en el tema caen en
+// una de las 3 familias existentes según su naturaleza:
+//   - "problema activo"  → paleta de conflicto (rojo)
+//   - "falta algo"       → paleta de disponibilidad (naranja)
+//   - "informativa"      → paleta de sistema (azul)
+(IconData, Color, Color) _visual(TipoAlerta tipo) => switch (tipo) {
+      TipoAlerta.conflicto => (
+          Icons.warning_amber_rounded,
+          AppTheme.alertaConflictoFondo,
+          AppTheme.alertaConflictoTexto,
+        ),
+      TipoAlerta.docenteSobrecargado => (
+          Icons.person_off_outlined,
+          AppTheme.alertaConflictoFondo,
+          AppTheme.alertaConflictoTexto,
+        ),
+      TipoAlerta.aulaMantenimiento => (
+          Icons.meeting_room_outlined,
+          AppTheme.alertaConflictoFondo,
+          AppTheme.alertaConflictoTexto,
+        ),
+      TipoAlerta.equipamientoDanado => (
+          Icons.build_circle_outlined,
+          AppTheme.alertaConflictoFondo,
+          AppTheme.alertaConflictoTexto,
+        ),
+      TipoAlerta.disponibilidad => (
+          Icons.calendar_today_outlined,
+          AppTheme.alertaDisponibilidadFondo,
+          AppTheme.alertaDisponibilidadTexto,
+        ),
+      TipoAlerta.fichaSinPlan => (
+          Icons.assignment_late_outlined,
+          AppTheme.alertaDisponibilidadFondo,
+          AppTheme.alertaDisponibilidadTexto,
+        ),
+      TipoAlerta.planSinDocente => (
+          Icons.person_search_outlined,
+          AppTheme.alertaDisponibilidadFondo,
+          AppTheme.alertaDisponibilidadTexto,
+        ),
+      TipoAlerta.fichaSinHorario => (
+          Icons.event_busy_outlined,
+          AppTheme.alertaDisponibilidadFondo,
+          AppTheme.alertaDisponibilidadTexto,
+        ),
+      TipoAlerta.sistema => (
+          Icons.settings_outlined,
+          AppTheme.alertaSistemaFondo,
+          AppTheme.alertaSistemaTexto,
+        ),
+      TipoAlerta.otra => (
+          Icons.info_outline,
+          AppTheme.alertaSistemaFondo,
+          AppTheme.alertaSistemaTexto,
+        ),
+      TipoAlerta.desconocido => (
+          Icons.help_outline,
+          Color(0xFFF5F5F5),
+          Colors.grey,
+        ),
+    };
 
 // ── Subwidgets privados ───────────────────────────────────────────────────────
 
@@ -136,28 +219,7 @@ class _IconBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, bg, fg) = switch (tipo) {
-      TipoAlerta.conflicto => (
-          Icons.warning_amber_rounded,
-          AppTheme.alertaConflictoFondo,
-          AppTheme.alertaConflictoTexto,
-        ),
-      TipoAlerta.disponibilidad => (
-          Icons.calendar_today_outlined,
-          AppTheme.alertaDisponibilidadFondo,
-          AppTheme.alertaDisponibilidadTexto,
-        ),
-      TipoAlerta.sistema => (
-          Icons.settings_outlined,
-          AppTheme.alertaSistemaFondo,
-          AppTheme.alertaSistemaTexto,
-        ),
-      TipoAlerta.desconocido => (
-          Icons.help_outline,
-          Colors.grey.shade100,
-          Colors.grey,
-        ),
-    };
+    final (icon, bg, fg) = _visual(tipo);
 
     return Container(
       width: 36,

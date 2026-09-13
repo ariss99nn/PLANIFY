@@ -4,9 +4,23 @@ import '../../../../core/api/api_service.dart';
 import '../../../../core/models/paginated_response.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../models/ficha_model.dart';
+import '../models/mi_ficha_model.dart';
+import '../../domain/entities/mi_ficha_entity.dart';
 
 class FichaRemoteDatasource {
   static Future<String?> _token() => TokenStorage.getAccessToken();
+
+  // ── Autoservicio (ESTUDIANTE) ─────────────────────────────────────────────
+
+  /// GET /fichas/mi-ficha/ — ficha activa del estudiante autenticado,
+  /// con competencias del trimestre en curso. No requiere id.
+  Future<MiFichaEntity> getMiFicha() async {
+    final data = await ApiService.get(
+      '/fichas/mi-ficha/',
+      token: await _token(),
+    ) as Map<String, dynamic>;
+    return MiFichaModel.fromJson(data);
+  }
 
   // ── Fichas ─────────────────────────────────────────────────────────────────
 

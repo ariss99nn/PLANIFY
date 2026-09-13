@@ -63,6 +63,18 @@ class ProgramaPreset {
   final int? duracionMesesAprox;
   final bool permiteCadenaFormacion;
   final String descripcion;
+  // MODIFICACIÓN (Módulo 7): trimestres de etapa productiva de
+  // referencia SENA por nivel. Debe reflejar
+  // `Programa.PRESETS[nivel]['trimestres_productivos']` en el backend.
+  // Se usa solo como texto de ayuda en el formulario; el valor real
+  // efectivo (override o preset) siempre lo calcula el backend.
+  final int trimestresProductivos;
+  // MODIFICACIÓN (más automatización, cifras oficiales SENA): duración
+  // sugerida para precargar 'Horas lectivas' en Curso Corto. Antes el
+  // formulario usaba el punto medio del rango (60 h); la fuente oficial
+  // indica que la duración más común es 40 h. Null en los niveles donde
+  // no aplica (Técnico/Tecnología no tienen una única cifra "popular").
+  final int? horasLectivasSugerida;
 
   const ProgramaPreset({
     required this.trimestresTotales,
@@ -73,6 +85,8 @@ class ProgramaPreset {
     this.duracionMesesAprox,
     required this.permiteCadenaFormacion,
     required this.descripcion,
+    required this.trimestresProductivos,
+    this.horasLectivasSugerida,
   });
 
   static const Map<ProgramaNivel, ProgramaPreset> byNivel = {
@@ -84,12 +98,21 @@ class ProgramaPreset {
       permiteCadenaFormacion: true,
       descripcion:
           '≈ 9 trimestres (7 lectivos + 2 productivos) · ≈ 27 meses en total.',
+      trimestresProductivos: 2,
     ),
     ProgramaNivel.tecnico: ProgramaPreset(
       trimestresTotales: 2,
+      // MODIFICACIÓN: antes sin sugerencia de horas (hueco). Cifras
+      // oficiales SENA: Etapa Lectiva ≈ 1.320 h totales, repartidas
+      // teoría/práctica con la misma proporción de referencia usada en
+      // Tecnología (3120:864 ≈ 78:22).
+      horasLectivas: 1040,
+      horasPracticas: 280,
       duracionMesesAprox: 12,
       permiteCadenaFormacion: false,
-      descripcion: '≈ 6 meses lectivos + 6 meses productivos (≈ 12 meses).',
+      descripcion: 'Etapa Lectiva ≈ 1.320 h + Etapa Productiva ≈ 6 meses '
+          '(≈ 880-1.320 h) · ≈ 12-15 meses y ≈ 2.208-2.640 h en total.',
+      trimestresProductivos: 2,
     ),
     ProgramaNivel.cursoCorto: ProgramaPreset(
       trimestresTotales: 1,
@@ -97,7 +120,10 @@ class ProgramaPreset {
       horasLectivasMax: 80,
       horasPracticas: 0,
       permiteCadenaFormacion: false,
-      descripcion: 'Entre 40 y 80 horas lectivas · sin etapa productiva.',
+      descripcion: 'Entre 40 y 80 horas lectivas · sin etapa productiva '
+          '· la duración más común es 40 h.',
+      trimestresProductivos: 0,
+      horasLectivasSugerida: 40,
     ),
   };
 }
@@ -116,6 +142,15 @@ class ProgramaResumenEntity {
   final int horasPracticas;
   final int totalHoras;
   final int totalVersiones;
+  // MODIFICACIÓN (Módulo 7): total de trimestres de la formación completa
+  // (lectiva + productiva), p.ej. 9 para Tecnólogo (7 lectivos + 2
+  // productivos). Coincide con ProgramaListSerializer.
+  final int trimestresFormacionTotales;
+  // MODIFICACIÓN (más automatización): duración total estimada
+  // (lectiva + productiva) en meses, calculada en vivo por el backend a
+  // partir de los trimestres reales del programa (no es un preset
+  // estático). Ver Programa.duracion_estimada_meses.
+  final int duracionEstimadaMeses;
 
   const ProgramaResumenEntity({
     required this.id,
@@ -130,6 +165,8 @@ class ProgramaResumenEntity {
     required this.horasPracticas,
     required this.totalHoras,
     required this.totalVersiones,
+    required this.trimestresFormacionTotales,
+    required this.duracionEstimadaMeses,
   });
 
   /// Reconstruye una fila de lista a partir del detalle completo, útil
@@ -149,6 +186,8 @@ class ProgramaResumenEntity {
       horasPracticas: p.horasPracticas,
       totalHoras: p.totalHoras,
       totalVersiones: p.versiones.length,
+      trimestresFormacionTotales: p.trimestresFormacionTotales,
+      duracionEstimadaMeses: p.duracionEstimadaMeses,
     );
   }
 }
@@ -169,6 +208,24 @@ class ProgramaEntity {
   final ProgramaTipoFormacion tipoFormacion;
   final String tipoFormacionDisplay;
   final int? trimestresCadena;
+  // MODIFICACIÓN (Módulo 7): override explícito de trimestres de etapa
+  // productiva a nivel de programa (null = usa el preset SENA del nivel,
+  // ver `trimestresProductivosEfectivos`). Coincide con
+  // `Programa.trimestres_productivos` en el backend.
+  final int? trimestresProductivos;
+  // Valor efectivo (override si existe, si no el preset SENA por nivel) y
+  // el total de trimestres de la formación completa (lectiva +
+  // productiva), p.ej. 9 para Tecnólogo (7 lectivos + 2 productivos).
+  // Ambos son de solo lectura: los calcula el backend
+  // (`ProgramaDetailSerializer`).
+  final int trimestresProductivosEfectivos;
+  final int trimestresFormacionTotales;
+  // MODIFICACIÓN (más automatización): duración total estimada
+  // (lectiva + productiva) calculada en vivo por el backend a partir de
+  // los trimestres reales del programa. Ver
+  // Programa.duracion_estimada_semanas / duracion_estimada_meses.
+  final int duracionEstimadaSemanas;
+  final int duracionEstimadaMeses;
   final List<VersionResumenEntity> versiones;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -188,6 +245,11 @@ class ProgramaEntity {
     required this.tipoFormacion,
     required this.tipoFormacionDisplay,
     required this.trimestresCadena,
+    required this.trimestresProductivos,
+    required this.trimestresProductivosEfectivos,
+    required this.trimestresFormacionTotales,
+    required this.duracionEstimadaSemanas,
+    required this.duracionEstimadaMeses,
     required this.versiones,
     required this.createdAt,
     required this.updatedAt,

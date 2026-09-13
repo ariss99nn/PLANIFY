@@ -10,6 +10,7 @@ import '../../domain/usecases/bloque/listar_bloques_usecase.dart';
 import '../../domain/usecases/bloque/obtener_bloque_usecase.dart';
 import '../../domain/usecases/bloque/crear_bloque_usecase.dart';
 import '../../domain/usecases/bloque/actualizar_bloque_usecase.dart';
+import '../../domain/usecases/bloque/eliminar_bloque_usecase.dart';
 
 enum BloqueStatus { idle, loading, success, error }
 
@@ -18,6 +19,7 @@ class BloqueProvider extends ChangeNotifier {
   late final ObtenerBloqueUseCase    _obtenerBloque;
   late final CrearBloqueUseCase      _crearBloque;
   late final ActualizarBloqueUseCase _actualizarBloque;
+  late final EliminarBloqueUseCase   _eliminarBloque;
 
   BloqueProvider({BloqueRepository? repository}) {
     final repo        = repository ?? BloqueRepositoryImpl();
@@ -25,6 +27,7 @@ class BloqueProvider extends ChangeNotifier {
     _obtenerBloque    = ObtenerBloqueUseCase(repo);
     _crearBloque      = CrearBloqueUseCase(repo);
     _actualizarBloque = ActualizarBloqueUseCase(repo);
+    _eliminarBloque   = EliminarBloqueUseCase(repo);
   }
 
   // ── Lista ────────────────────────────────────────────────────────────────
@@ -135,6 +138,27 @@ class BloqueProvider extends ChangeNotifier {
     } catch (e) {
       formStatus = BloqueStatus.error;
       formError  = _friendlyError(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  BloqueStatus deleteStatus = BloqueStatus.idle;
+  String? deleteError;
+
+  Future<bool> eliminarBloque(int id, {required String confirmarCodigo}) async {
+    deleteStatus = BloqueStatus.loading;
+    deleteError  = null;
+    notifyListeners();
+    try {
+      await _eliminarBloque(id, confirmarCodigo: confirmarCodigo);
+      deleteStatus = BloqueStatus.success;
+      await fetchBloques();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      deleteStatus = BloqueStatus.error;
+      deleteError  = _friendlyError(e);
       notifyListeners();
       return false;
     }

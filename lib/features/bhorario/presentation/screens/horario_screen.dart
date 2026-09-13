@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_roles.dart';
 import '../../../../core/theme/theme.dart';
+import '../../../../core/widgets/cyber_home_back_button.dart';
 import '../../data/models/bloque_horario_model.dart';
 import '../providers/horario_provider.dart';
 import '../widgets/bloque_card.dart';
@@ -264,6 +265,8 @@ class _Header extends StatelessWidget {
       ),
       child: Row(
         children: [
+          const CyberHomeBackButton(),
+          const SizedBox(width: 4),
           Container(
             width: 44, height: 44,
             decoration: BoxDecoration(

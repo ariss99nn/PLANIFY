@@ -58,4 +58,9 @@ class BloqueRepositoryImpl implements BloqueRepository {
     final model = await _datasource.updateBloque(id, fields, imagen: imagen);
     return model.toEntity();
   }
+
+  @override
+  Future<void> eliminarBloque(int id, {required String confirmarCodigo}) {
+    return _datasource.eliminarBloque(id, confirmarCodigo: confirmarCodigo);
+  }
 }

@@ -288,3 +288,69 @@ class AnaliticaSnapshotModel {
         createdAt:             createdAt,
       );
 }
+
+// MODIFICACIÓN (Módulo 6 - Analítica): análisis narrativo con IA sobre el
+// histórico de snapshots (antes solo existía dentro de reportes PDF/Excel).
+class AnomaliaModel {
+  final String campo;
+  final String etiqueta;
+  final num valorActual;
+
+  const AnomaliaModel({
+    required this.campo,
+    required this.etiqueta,
+    required this.valorActual,
+  });
+
+  factory AnomaliaModel.fromJson(Map<String, dynamic> json) {
+    return AnomaliaModel(
+      campo:       json['campo'] as String,
+      etiqueta:    json['etiqueta'] as String,
+      valorActual: json['valor_actual'] as num,
+    );
+  }
+
+  AnomaliaEntity toEntity() => AnomaliaEntity(
+        campo:       campo,
+        etiqueta:    etiqueta,
+        valorActual: valorActual,
+      );
+}
+
+class AnalisisIAModel {
+  final DateTime fechaSnapshot;
+  final int snapshotsAnalizados;
+  final String analisis;
+  final List<AnomaliaModel> anomalias;
+  final List<AnomaliaModel> mejoras;
+
+  const AnalisisIAModel({
+    required this.fechaSnapshot,
+    required this.snapshotsAnalizados,
+    required this.analisis,
+    required this.anomalias,
+    this.mejoras = const [],
+  });
+
+  factory AnalisisIAModel.fromJson(Map<String, dynamic> json) {
+    return AnalisisIAModel(
+      fechaSnapshot:       DateTime.parse(json['fecha_snapshot'] as String),
+      snapshotsAnalizados: json['snapshots_analizados'] as int,
+      analisis:            json['analisis'] as String,
+      anomalias: (json['anomalias'] as List<dynamic>)
+          .map((e) => AnomaliaModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      mejoras: (json['mejoras'] as List<dynamic>? ?? [])
+          .map((e) => AnomaliaModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  AnalisisIAEntity toEntity() => AnalisisIAEntity(
+        fechaSnapshot:       fechaSnapshot,
+        snapshotsAnalizados: snapshotsAnalizados,
+        analisis:            analisis,
+        anomalias:           anomalias.map((e) => e.toEntity()).toList(),
+        mejoras:             mejoras.map((e) => e.toEntity()).toList(),
+      );
+}

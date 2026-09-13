@@ -19,11 +19,13 @@ import '../../../../../features/users/services/user_service.dart';
 class DocenteListView extends StatefulWidget {
   final void Function(int id) onDetail;
   final VoidCallback onCreateTap;
+  final VoidCallback onBack;
 
   const DocenteListView({
     super.key,
     required this.onDetail,
     required this.onCreateTap,
+    required this.onBack,
   });
 
   @override
@@ -147,6 +149,11 @@ class _DocenteListViewState extends State<DocenteListView> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Volver al inicio',
+          onPressed: widget.onBack,
+        ),
         backgroundColor: AppTheme.background,
         foregroundColor: AppTheme.textPrimary,
         elevation: 0,
@@ -466,7 +473,12 @@ class _ActionBtn extends StatelessWidget {
 
 class DocenteCreateView extends StatefulWidget {
   final VoidCallback onCreated;
-  const DocenteCreateView({super.key, required this.onCreated});
+  final VoidCallback onBack;
+  const DocenteCreateView({
+    super.key,
+    required this.onCreated,
+    required this.onBack,
+  });
 
   @override
   State<DocenteCreateView> createState() => _DocenteCreateViewState();
@@ -615,6 +627,11 @@ class _DocenteCreateViewState extends State<DocenteCreateView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Volver',
+          onPressed: widget.onBack,
+        ),
         title: const Text('Crear Docente'),
         backgroundColor: AppTheme.primary,
         foregroundColor: AppTheme.background,

@@ -18,8 +18,14 @@ const _nivelesOpciones = [
 class HabilitacionView extends StatefulWidget {
   final int? docenteId;
   final bool canManage;
+  final VoidCallback onBack;
 
-  const HabilitacionView({super.key, this.docenteId, this.canManage = false});
+  const HabilitacionView({
+    super.key,
+    this.docenteId,
+    this.canManage = false,
+    required this.onBack,
+  });
 
   @override
   State<HabilitacionView> createState() => _HabilitacionViewState();
@@ -148,6 +154,11 @@ class _HabilitacionViewState extends State<HabilitacionView> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Volver',
+          onPressed: widget.onBack,
+        ),
         title: const Text('Habilitaciones'),
         backgroundColor: AppTheme.background,
         foregroundColor: AppTheme.textPrimary,

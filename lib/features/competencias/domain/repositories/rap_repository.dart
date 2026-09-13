@@ -1,16 +1,17 @@
-import '../../data/models/rap_model.dart';
+// lib/features/competencias/domain/repositories/rap_repository.dart
+import '../entities/rap_entity.dart';
 import '../../../../core/models/paginated_response.dart';
 
 abstract class RapRepository {
-  Future<PaginatedResponse<RapItem>> list({
+  Future<PaginatedResponse<RapEntity>> list({
     String? search,
-    int?    competencia,
-    int     page,
-    int     pageSize,
+    int? competencia,
+    int page,
+    int pageSize,
   });
 
-  Future<RapItem> get(int id);
-  Future<RapItem> create(Map<String, dynamic> payload);
-  Future<RapItem> update(int id, Map<String, dynamic> payload);
-  Future<void>    delete(int id);
+  Future<RapEntity> get(int id);
+  Future<RapEntity> create(Map<String, dynamic> payload);
+  Future<RapEntity> update(int id, Map<String, dynamic> payload);
+  Future<void> delete(int id);
 }

@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/api/api_service.dart';
 import '../../data/repositories_impl/exportacion_repository_impl.dart';
-import '../../domain/entities/export_result.dart';
 import '../../domain/entities/exportacion_enums.dart';
 import '../../domain/entities/registro_exportacion_entity.dart';
 import '../../domain/usecases/exportar_datos_usecase.dart';
@@ -26,17 +25,20 @@ class ExportacionProvider extends ChangeNotifier {
 
   // ── Estado de exportación ─────────────────────────────────────────────────
 
-  ExportStatus  _exportStatus = ExportStatus.idle;
-  String?       _exportError;
-  ExportResult? _lastResult;
+  ExportStatus _exportStatus = ExportStatus.idle;
+  String?      _exportError;
+  String?      _lastFilePath;
+  String?      _lastFileName;
 
-  ExportStatus  get exportStatus   => _exportStatus;
-  String?       get exportError    => _exportError;
-  ExportResult? get lastResult     => _lastResult;
-  String?       get lastFileName   => _lastResult?.fileName;
-  bool          get isExporting    => _exportStatus == ExportStatus.loading;
-  bool          get exportSuccess  => _exportStatus == ExportStatus.success;
-  bool          get hasExportError => _exportStatus == ExportStatus.error;
+  ExportStatus get exportStatus  => _exportStatus;
+  String?      get exportError   => _exportError;
+  // En Web queda null a propósito: el navegador ya manejó la descarga
+  // (Blob + <a download>), no hay archivo local que abrir con open_filex.
+  String?      get lastFilePath => _lastFilePath;
+  String?      get lastFileName => _lastFileName;
+  bool         get isExporting   => _exportStatus == ExportStatus.loading;
+  bool         get exportSuccess => _exportStatus == ExportStatus.success;
+  bool         get hasExportError => _exportStatus == ExportStatus.error;
 
   Future<void> exportar({
     required TipoExportacion    modulo,
@@ -45,8 +47,9 @@ class ExportacionProvider extends ChangeNotifier {
   }) async {
     if (_exportStatus == ExportStatus.loading) return;
 
-    _lastResult  = null;
-    _exportError = null;
+    _lastFilePath = null;
+    _lastFileName = null;
+    _exportError  = null;
     _setExportState(ExportStatus.loading);
 
     try {
@@ -55,7 +58,8 @@ class ExportacionProvider extends ChangeNotifier {
         formato: formato,
         filtros: filtros,
       );
-      _lastResult = result;
+      _lastFilePath = result.filePath;
+      _lastFileName = result.fileName;
       _setExportState(ExportStatus.success);
     } catch (e) {
       _exportError = _clean(e);
@@ -64,8 +68,9 @@ class ExportacionProvider extends ChangeNotifier {
   }
 
   void resetExport() {
-    _lastResult  = null;
-    _exportError = null;
+    _lastFilePath = null;
+    _lastFileName = null;
+    _exportError  = null;
     _setExportState(ExportStatus.idle);
   }
 

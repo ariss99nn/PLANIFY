@@ -16,6 +16,7 @@ class AlertaRepositoryImpl implements AlertaRepository {
       final dto = await _remote.listar(
         tipo: filtros.tipo,
         estado: filtros.estado,
+        prioridad: filtros.prioridad,
         soloNoLeidas: filtros.soloNoLeidas,
         page: filtros.page,
         pageSize: filtros.pageSize,

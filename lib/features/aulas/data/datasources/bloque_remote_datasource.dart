@@ -105,4 +105,15 @@ class BloqueRemoteDatasource {
     ) as Map<String, dynamic>;
     return BloqueDetalleModel.fromJson(data);
   }
+
+  Future<void> eliminarBloque(int id, {required String confirmarCodigo}) async {
+    await ApiService.delete(
+      '/bloques/$id/eliminar/',
+      token: await _token(),
+      data: {
+        'confirmacion': true,
+        'confirmar_codigo': confirmarCodigo.trim(),
+      },
+    );
+  }
 }

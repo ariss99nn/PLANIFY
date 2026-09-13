@@ -6,6 +6,7 @@ import '../../../domain/entities/modulo_entity.dart';
 import '../../providers/modulo_provider.dart';
 import '../../../../../core/theme/theme.dart';
 import '../../../../../core/widgets/common/state_views.dart';
+import '../../../../../core/widgets/common/status_chip.dart';
 
 class ModuloFormView extends StatefulWidget {
   final int versionId;
@@ -35,6 +36,12 @@ class _ModuloFormViewState extends State<ModuloFormView> {
   ModuloEstado _estado = ModuloEstado.activo;
   bool _initialized = false;
 
+  // Módulos ya existentes en esta versión -- contexto para elegir/ver el
+  // orden, y para calcular la posición que se asignará automáticamente
+  // al crear (el backend ya no exige enviar 'orden').
+  List<ModuloResumenEntity> _hermanos = [];
+  bool _cargandoHermanos = true;
+
   @override
   void initState() {
     super.initState();
@@ -45,6 +52,27 @@ class _ModuloFormViewState extends State<ModuloFormView> {
     } else {
       _initialized = true;
     }
+    _cargarHermanos();
+  }
+
+  Future<void> _cargarHermanos() async {
+    try {
+      final resultado =
+          await context.read<ModuloProvider>().fetchModulosDeVersion(widget.versionId);
+      if (!mounted) return;
+      setState(() {
+        _hermanos = resultado;
+        _cargandoHermanos = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _cargandoHermanos = false);
+    }
+  }
+
+  int get _siguienteOrdenSugerido {
+    if (_hermanos.isEmpty) return 1;
+    return _hermanos.map((m) => m.orden).reduce((a, b) => a > b ? a : b) + 1;
   }
 
   @override
@@ -85,7 +113,8 @@ class _ModuloFormViewState extends State<ModuloFormView> {
             versionId: widget.versionId,
             nombre: _nombreController.text.trim(),
             descripcion: _descripcionController.text.trim(),
-            orden: int.parse(_ordenController.text.trim()),
+            // 'orden' se omite a propósito: el backend asigna
+            // automáticamente la siguiente posición libre de la versión.
             horasLectivas: int.parse(_horasLectivasController.text.trim()),
             horasPracticas: int.parse(_horasPracticasController.text.trim()),
             estado: _estado,
@@ -131,6 +160,11 @@ class _ModuloFormViewState extends State<ModuloFormView> {
       }
     }
 
+    // En edición, los "hermanos" no deben incluir el propio módulo.
+    final hermanos = widget.isEditing
+        ? _hermanos.where((m) => m.id != widget.moduloId).toList()
+        : _hermanos;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.isEditing ? 'Editar módulo' : 'Nuevo módulo'),
@@ -162,15 +196,21 @@ class _ModuloFormViewState extends State<ModuloFormView> {
                   decoration: const InputDecoration(labelText: 'Descripción'),
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _ordenController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Orden',
-                    helperText: 'Posición del módulo dentro de la versión.',
+                if (widget.isEditing)
+                  TextFormField(
+                    controller: _ordenController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Orden',
+                      helperText: 'Posición del módulo dentro de la versión.',
+                    ),
+                    validator: _validatePositivo,
+                  )
+                else
+                  _OrdenAutomaticoInfo(
+                    cargando: _cargandoHermanos,
+                    siguienteOrden: _siguienteOrdenSugerido,
                   ),
-                  validator: _validatePositivo,
-                ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
@@ -224,10 +264,98 @@ class _ModuloFormViewState extends State<ModuloFormView> {
                             : 'Crear módulo'),
                   ),
                 ),
+                if (!_cargandoHermanos && hermanos.isNotEmpty) ...[
+                  const SizedBox(height: 28),
+                  Text(
+                    'Otros módulos de la versión ${widget.versionNumero}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  _HermanosList(hermanos: hermanos),
+                ],
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Reemplaza el campo manual de "orden" en el formulario de creación:
+/// el backend asigna automáticamente la siguiente posición libre de la
+/// versión, así que aquí solo se informa qué número le tocará.
+class _OrdenAutomaticoInfo extends StatelessWidget {
+  final bool cargando;
+  final int siguienteOrden;
+
+  const _OrdenAutomaticoInfo({
+    required this.cargando,
+    required this.siguienteOrden,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceLight,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.tag, size: 18, color: AppTheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: cargando
+                ? const Text(
+                    'Calculando la siguiente posición disponible…',
+                    style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                  )
+                : Text(
+                    'Se creará en la posición $siguienteOrden de esta versión.',
+                    style: const TextStyle(fontSize: 13),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HermanosList extends StatelessWidget {
+  final List<ModuloResumenEntity> hermanos;
+
+  const _HermanosList({required this.hermanos});
+
+  @override
+  Widget build(BuildContext context) {
+    final ordenados = [...hermanos]..sort((a, b) => a.orden.compareTo(b.orden));
+    return Card(
+      child: Column(
+        children: ordenados
+            .map(
+              (m) => ListTile(
+                dense: true,
+                leading: CircleAvatar(
+                  radius: 14,
+                  backgroundColor: AppTheme.surfaceLight,
+                  child: Text(
+                    '${m.orden}',
+                    style: const TextStyle(
+                      color: AppTheme.primary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                title: Text(m.nombre, style: const TextStyle(fontSize: 13)),
+                trailing: StatusChip.estado(m.estado.value, m.estadoDisplay),
+              ),
+            )
+            .toList(),
       ),
     );
   }

@@ -43,7 +43,7 @@ class _BloqueDetailViewState extends State<BloqueDetailView> {
           child: Container(height: 1, color: AppTheme.border),
         ),
         actions: [
-          if (canWrite && provider.selected != null)
+          if (canWrite && provider.selected != null) ...[
             IconButton(
               icon: const Icon(Icons.edit_outlined),
               tooltip: 'Editar',
@@ -52,6 +52,12 @@ class _BloqueDetailViewState extends State<BloqueDetailView> {
                 MaterialPageRoute(builder: (_) => BloqueFormView(bloque: provider.selected)),
               ).then((_) => context.read<BloqueProvider>().fetchBloque(widget.bloqueId)),
             ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              tooltip: 'Eliminar definitivamente',
+              onPressed: () => _eliminar(context, provider.selected!),
+            ),
+          ],
         ],
       ),
       body: switch (provider.detailStatus) {
@@ -64,6 +70,32 @@ class _BloqueDetailViewState extends State<BloqueDetailView> {
         BloqueStatus.success => _BloqueDetailBody(bloque: provider.selected!),
       },
     );
+  }
+
+  Future<void> _eliminar(BuildContext context, BloqueDetalleEntity bloque) async {
+    final tieneAulas = (bloque.totalAulas ?? 0) > 0;
+    final confirmado = await confirmarEliminacionDefinitiva(
+      context,
+      entidad: 'el bloque "${bloque.nombre}"',
+      valorEsperado: bloque.codigo,
+      etiquetaCampo: 'el código exacto (${bloque.codigo})',
+      notaExtra: tieneAulas
+          ? 'Este bloque tiene ${bloque.totalAulas} aula(s) asociada(s): no podrá '
+              'eliminarse hasta que se eliminen o reubiquen primero.'
+          : null,
+    );
+    if (!confirmado || !context.mounted) return;
+
+    final provider = context.read<BloqueProvider>();
+    final ok = await provider.eliminarBloque(bloque.id, confirmarCodigo: bloque.codigo);
+    if (!context.mounted) return;
+
+    if (ok) {
+      CyberSnackbar.success(context, 'Bloque eliminado definitivamente.');
+      Navigator.pop(context);
+    } else {
+      CyberSnackbar.error(context, provider.deleteError ?? 'No se pudo eliminar el bloque.');
+    }
   }
 }
 
@@ -81,10 +113,15 @@ class _BloqueDetailBody extends StatelessWidget {
           if (bloque.imagenUrl != null) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.network(
-                ApiService.buildMediaUrl(bloque.imagenUrl)!,
-                height: 180, width: double.infinity, fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              child: Container(
+                height: 240,
+                width: double.infinity,
+                color: AppTheme.surfaceLight,
+                child: Image.network(
+                  ApiService.buildMediaUrl(bloque.imagenUrl)!,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -101,13 +138,13 @@ class _BloqueDetailBody extends StatelessWidget {
           const SizedBox(height: 20),
           Divider(color: AppTheme.border),
           const SizedBox(height: 12),
-          CyberDetailGrid(
+          CyberInfoList(
             items: [
-              CyberDetailGridItem(icon: Icons.layers_outlined, label: 'Pisos', value: '${bloque.pisos}'),
-              CyberDetailGridItem(icon: Icons.people_outline, label: 'Cap. máxima', value: '${bloque.capacidadMaxima} personas'),
-              CyberDetailGridItem(icon: Icons.flag_outlined, label: 'Estado', value: bloque.estadoDisplay),
+              CyberInfoListItem(icon: Icons.layers_outlined, label: 'Pisos', value: '${bloque.pisos}'),
+              CyberInfoListItem(icon: Icons.people_outline, label: 'Cap. máxima', value: '${bloque.capacidadMaxima} personas'),
+              CyberInfoListItem(icon: Icons.flag_outlined, label: 'Estado', value: bloque.estadoDisplay),
               if (bloque.totalAulas != null)
-                CyberDetailGridItem(icon: Icons.meeting_room_outlined, label: 'Total aulas', value: '${bloque.totalAulas}'),
+                CyberInfoListItem(icon: Icons.meeting_room_outlined, label: 'Total aulas', value: '${bloque.totalAulas}'),
             ],
           ),
           const SizedBox(height: 20),

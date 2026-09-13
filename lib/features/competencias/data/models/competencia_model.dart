@@ -1,74 +1,64 @@
-class CompetenciaItem {
-  final int     id;
-  final int?    asignaturaId;
-  final String? asignaturaNombre;
-  final String  codigo;
-  final String  nombre;
-  final String  descripcion;
-  final String  tipo;
-  final String  tipoDisplay;
-  final bool    esInduccion;
-  final bool    inductionActiva;
-  final int?    horasTrimestre;
-  final int     totalResultados;
+// lib/features/competencias/data/models/competencia_model.dart
+import '../../domain/entities/competencia_entity.dart';
+import 'rap_model.dart';
 
-  final List<Map<String, dynamic>> resultados;
-  final DateTime? createdAt;
-  final DateTime? updatedAt;
-
-  const CompetenciaItem({
-    required this.id,
-    this.asignaturaId,
-    this.asignaturaNombre,
-    required this.codigo,
-    required this.nombre,
-    this.descripcion     = '',
-    required this.tipo,
-    required this.tipoDisplay,
-    this.esInduccion     = false,
-    this.inductionActiva = true,
-    this.horasTrimestre,
-    this.totalResultados = 0,
-    this.resultados      = const [],
-    this.createdAt,
-    this.updatedAt,
+class CompetenciaModel extends CompetenciaEntity {
+  const CompetenciaModel({
+    required super.id,
+    super.asignaturaId,
+    super.asignaturaNombre,
+    required super.codigo,
+    required super.nombre,
+    super.descripcion,
+    required super.tipo,
+    required super.tipoDisplay,
+    super.esInduccion,
+    super.induccionActiva,
+    super.horasTrimestre,
+    super.totalResultados,
+    super.resultados,
+    super.createdAt,
+    super.updatedAt,
   });
 
-  bool get isPrincipal   => tipo == 'PRINCIPAL';
-  bool get isTransversal => tipo == 'TRANSVERSAL';
-
-  factory CompetenciaItem.fromListJson(Map<String, dynamic> j) {
-    return CompetenciaItem(
-      id:               j['id']               as int,
-      asignaturaId:     j['asignatura']        as int?,
+  /// CompetenciaListSerializer: listado propio y anidado en
+  /// `AsignaturaDetailSerializer.get_competencias`.
+  factory CompetenciaModel.fromListJson(Map<String, dynamic> j) {
+    return CompetenciaModel(
+      id: j['id'] as int,
+      asignaturaId: j['asignatura'] as int?,
       asignaturaNombre: j['asignatura_nombre'] as String?,
-      codigo:           j['codigo']            as String,
-      nombre:           j['nombre']            as String,
-      tipo:             (j['tipo']             as String?) ?? 'PRINCIPAL',
-      tipoDisplay:      (j['tipo_display']     as String?) ?? '',
-      esInduccion:      (j['es_induccion']     as bool?)   ?? false,
-      inductionActiva:  (j['induccion_activa'] as bool?)   ?? true,
-      totalResultados:  (j['total_resultados'] as int?)    ?? 0,
+      codigo: j['codigo'] as String,
+      nombre: j['nombre'] as String,
+      tipo: CompetenciaTipo.fromValue(
+        (j['tipo'] as String?) ?? 'PRINCIPAL',
+      ),
+      tipoDisplay: (j['tipo_display'] as String?) ?? '',
+      esInduccion: (j['es_induccion'] as bool?) ?? false,
+      induccionActiva: (j['induccion_activa'] as bool?) ?? true,
+      totalResultados: (j['total_resultados'] as int?) ?? 0,
     );
   }
 
-  factory CompetenciaItem.fromDetailJson(Map<String, dynamic> j) {
-    return CompetenciaItem(
-      id:               j['id']                          as int,
-      asignaturaId:     j['asignatura']                  as int?,
-      asignaturaNombre: j['asignatura_nombre']            as String?,
-      codigo:           j['codigo']                      as String,
-      nombre:           j['nombre']                      as String,
-      descripcion:      (j['descripcion']                as String?) ?? '',
-      tipo:             (j['tipo']                       as String?) ?? 'PRINCIPAL',
-      tipoDisplay:      (j['tipo_display']               as String?) ?? '',
-      esInduccion:      (j['es_induccion']               as bool?)   ?? false,
-      inductionActiva:  (j['induccion_activa']           as bool?)   ?? true,
-      horasTrimestre:   j['horas_trimestre_transversal'] as int?,
+  factory CompetenciaModel.fromDetailJson(Map<String, dynamic> j) {
+    return CompetenciaModel(
+      id: j['id'] as int,
+      asignaturaId: j['asignatura'] as int?,
+      asignaturaNombre: j['asignatura_nombre'] as String?,
+      codigo: j['codigo'] as String,
+      nombre: j['nombre'] as String,
+      descripcion: (j['descripcion'] as String?) ?? '',
+      tipo: CompetenciaTipo.fromValue(
+        (j['tipo'] as String?) ?? 'PRINCIPAL',
+      ),
+      tipoDisplay: (j['tipo_display'] as String?) ?? '',
+      esInduccion: (j['es_induccion'] as bool?) ?? false,
+      induccionActiva: (j['induccion_activa'] as bool?) ?? true,
+      horasTrimestre: j['horas_trimestre_transversal'] as int?,
       resultados: (j['resultados'] as List?)
-              ?.map((e) => e as Map<String, dynamic>)
+              ?.map((e) => RapModel.fromListJson(e as Map<String, dynamic>))
               .toList() ??
-          [],
+          const [],
       createdAt: j['created_at'] != null
           ? DateTime.tryParse(j['created_at'] as String)
           : null,

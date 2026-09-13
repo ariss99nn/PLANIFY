@@ -75,6 +75,41 @@ class VersionProvider extends ChangeNotifier {
     fetchList(reset: true);
   }
 
+  // ── Dropdown (selector de versiones, p.ej. para crear un módulo) ─────
+  List<VersionResumenEntity> _dropdownItems = [];
+  List<VersionResumenEntity> get dropdownItems =>
+      List.unmodifiable(_dropdownItems);
+
+  bool isLoadingDropdown = false;
+  String? dropdownError;
+  bool _dropdownLoaded = false;
+
+  Future<void> fetchVersionesForDropdown({
+    int? programaId,
+    bool force = false,
+  }) async {
+    if (_dropdownLoaded && !force) return;
+
+    isLoadingDropdown = true;
+    dropdownError = null;
+    notifyListeners();
+
+    try {
+      final response = await _listarVersiones(
+        programaId: programaId,
+        page: 1,
+        pageSize: 100,
+      );
+      _dropdownItems = response.results;
+      _dropdownLoaded = true;
+    } on ApiException catch (e) {
+      dropdownError = e.message;
+    } finally {
+      isLoadingDropdown = false;
+      notifyListeners();
+    }
+  }
+
   // ── Detalle ──────────────────────────────────────────────────────────
   VersionEntity? selected;
   bool isLoadingDetail = false;

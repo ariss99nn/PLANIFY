@@ -29,4 +29,6 @@ abstract class EquipamientoRepository {
     Map<String, String> fields, {
     XFile? imagen,
   });
+
+  Future<void> eliminarEquipamiento(int id, {required String confirmarNombre});
 }

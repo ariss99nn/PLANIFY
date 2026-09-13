@@ -16,6 +16,8 @@ class ProgramaResumenModel {
   final int horasPracticas;
   final int totalHoras;
   final int totalVersiones;
+  final int trimestresFormacionTotales;
+  final int duracionEstimadaMeses;
 
   const ProgramaResumenModel({
     required this.id,
@@ -30,6 +32,8 @@ class ProgramaResumenModel {
     required this.horasPracticas,
     required this.totalHoras,
     required this.totalVersiones,
+    required this.trimestresFormacionTotales,
+    required this.duracionEstimadaMeses,
   });
 
   factory ProgramaResumenModel.fromJson(Map<String, dynamic> json) {
@@ -47,6 +51,8 @@ class ProgramaResumenModel {
       horasPracticas: json['horas_practicas'] as int,
       totalHoras: json['total_horas'] as int,
       totalVersiones: json['total_versiones'] as int,
+      trimestresFormacionTotales: json['trimestres_formacion_totales'] as int,
+      duracionEstimadaMeses: json['duracion_estimada_meses'] as int,
     );
   }
 
@@ -63,6 +69,8 @@ class ProgramaResumenModel {
         horasPracticas: horasPracticas,
         totalHoras: totalHoras,
         totalVersiones: totalVersiones,
+        trimestresFormacionTotales: trimestresFormacionTotales,
+        duracionEstimadaMeses: duracionEstimadaMeses,
       );
 }
 
@@ -82,6 +90,11 @@ class ProgramaModel {
   final ProgramaTipoFormacion tipoFormacion;
   final String tipoFormacionDisplay;
   final int? trimestresCadena;
+  final int? trimestresProductivos;
+  final int trimestresProductivosEfectivos;
+  final int trimestresFormacionTotales;
+  final int duracionEstimadaSemanas;
+  final int duracionEstimadaMeses;
   final List<VersionResumenModel> versiones;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -101,6 +114,11 @@ class ProgramaModel {
     required this.tipoFormacion,
     required this.tipoFormacionDisplay,
     required this.trimestresCadena,
+    required this.trimestresProductivos,
+    required this.trimestresProductivosEfectivos,
+    required this.trimestresFormacionTotales,
+    required this.duracionEstimadaSemanas,
+    required this.duracionEstimadaMeses,
     required this.versiones,
     required this.createdAt,
     required this.updatedAt,
@@ -123,6 +141,13 @@ class ProgramaModel {
           ProgramaTipoFormacion.fromValue(json['tipo_formacion'] as String),
       tipoFormacionDisplay: json['tipo_formacion_display'] as String? ?? '',
       trimestresCadena: json['trimestres_cadena'] as int?,
+      trimestresProductivos: json['trimestres_productivos'] as int?,
+      trimestresProductivosEfectivos:
+          json['trimestres_productivos_efectivos'] as int,
+      trimestresFormacionTotales:
+          json['trimestres_formacion_totales'] as int,
+      duracionEstimadaSemanas: json['duracion_estimada_semanas'] as int,
+      duracionEstimadaMeses: json['duracion_estimada_meses'] as int,
       versiones: (json['versiones'] as List<dynamic>? ?? [])
           .map((e) => VersionResumenModel.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -146,6 +171,11 @@ class ProgramaModel {
         tipoFormacion: tipoFormacion,
         tipoFormacionDisplay: tipoFormacionDisplay,
         trimestresCadena: trimestresCadena,
+        trimestresProductivos: trimestresProductivos,
+        trimestresProductivosEfectivos: trimestresProductivosEfectivos,
+        trimestresFormacionTotales: trimestresFormacionTotales,
+        duracionEstimadaSemanas: duracionEstimadaSemanas,
+        duracionEstimadaMeses: duracionEstimadaMeses,
         versiones: versiones.map((v) => v.toEntity()).toList(),
         createdAt: createdAt,
         updatedAt: updatedAt,

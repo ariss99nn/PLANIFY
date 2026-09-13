@@ -123,6 +123,47 @@ class _BloqueFormViewState extends State<BloqueFormView> {
                 validator: (v) => v == null || v.trim().isEmpty ? 'Campo requerido' : null,
               ),
               const SizedBox(height: 16),
+              if (_isEdit) ...[
+                const CyberFieldLabel('Código'),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceLight,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.tag, size: 16, color: AppTheme.textSecondary),
+                      const SizedBox(width: 8),
+                      Text(widget.bloque!.codigo,
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ] else ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceLight,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.auto_awesome, size: 14, color: AppTheme.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'El código del bloque se genera automáticamente a partir del nombre.',
+                          style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               const CyberFieldLabel('Número de pisos', required: true),
               TextFormField(
                 controller: _pisosCtrl,
@@ -130,34 +171,55 @@ class _BloqueFormViewState extends State<BloqueFormView> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(hintText: 'Ej. 3'),
                 validator: (v) {
-                  if (v == null || v.isEmpty) return 'Campo requerido';
+                  if (v == null || v.isEmpty) return 'Requerido';
                   final n = int.tryParse(v);
-                  if (n == null || n <= 0) return 'Debe ser mayor a 0';
+                  if (n == null || n <= 0) return 'Mayor a 0';
                   return null;
                 },
               ),
               const SizedBox(height: 16),
-              const CyberFieldLabel('Capacidad máxima (personas)', required: true),
-              TextFormField(
-                controller: _capacidadCtrl,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(hintText: 'Ej. 200'),
-                validator: (v) {
-                  if (v == null || v.isEmpty) return 'Campo requerido';
-                  final n = int.tryParse(v);
-                  if (n == null || n <= 0) return 'Debe ser mayor a 0';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              const CyberFieldLabel('Estado', required: true),
-              DropdownButtonFormField<String>(
-                value: _estado,
-                decoration: const InputDecoration(hintText: 'Selecciona el estado'),
-                items: _estados.map((e) => DropdownMenuItem(value: e.$1, child: Text(e.$2))).toList(),
-                onChanged: (v) => setState(() => _estado = v),
-                validator: (v) => v == null ? 'Campo requerido' : null,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const CyberFieldLabel('Capacidad (personas)', required: true),
+                        TextFormField(
+                          controller: _capacidadCtrl,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          decoration: const InputDecoration(hintText: 'Ej. 200'),
+                          validator: (v) {
+                            if (v == null || v.isEmpty) return 'Requerido';
+                            final n = int.tryParse(v);
+                            if (n == null || n <= 0) return 'Mayor a 0';
+                            return null;
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const CyberFieldLabel('Estado', required: true),
+                        DropdownButtonFormField<String>(
+                          value: _estado,
+                          decoration: const InputDecoration(hintText: 'Estado'),
+                          items: _estados
+                              .map((e) => DropdownMenuItem(value: e.$1, child: Text(e.$2)))
+                              .toList(),
+                          onChanged: (v) => setState(() => _estado = v),
+                          validator: (v) => v == null ? 'Requerido' : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               const CyberFieldLabel('Descripción (opcional)'),
@@ -170,13 +232,13 @@ class _BloqueFormViewState extends State<BloqueFormView> {
               const CyberFieldLabel('Imagen (opcional)'),
               CyberImagePickerField(
                 onTap: _pickImage,
-                height: 160,
+                height: 140,
                 localBytes: _imagenBytes,
                 networkUrl: widget.bloque?.imagenUrl != null
                     ? ApiService.buildMediaUrl(widget.bloque!.imagenUrl)
                     : null,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               CyberButton(
                 label: _isEdit ? 'Guardar cambios' : 'Crear bloque',
                 loading: isLoading,

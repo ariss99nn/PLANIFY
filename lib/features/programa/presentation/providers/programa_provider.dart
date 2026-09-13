@@ -108,6 +108,7 @@ class ProgramaProvider extends ChangeNotifier {
     int trimestresTotales = 6,
     ProgramaTipoFormacion tipoFormacion = ProgramaTipoFormacion.porOferta,
     int? trimestresCadena,
+    int? trimestresProductivos,
   }) async {
     isSaving = true;
     saveError = null;
@@ -123,6 +124,7 @@ class ProgramaProvider extends ChangeNotifier {
         trimestresTotales: trimestresTotales,
         tipoFormacion: tipoFormacion,
         trimestresCadena: trimestresCadena,
+        trimestresProductivos: trimestresProductivos,
       );
       _items.insert(0, ProgramaResumenEntity.fromDetail(programa));
       return programa;
@@ -146,6 +148,7 @@ class ProgramaProvider extends ChangeNotifier {
     int? trimestresTotales,
     ProgramaTipoFormacion? tipoFormacion,
     int? trimestresCadena,
+    int? trimestresProductivos,
   }) async {
     isSaving = true;
     saveError = null;
@@ -162,6 +165,7 @@ class ProgramaProvider extends ChangeNotifier {
         trimestresTotales: trimestresTotales,
         tipoFormacion: tipoFormacion,
         trimestresCadena: trimestresCadena,
+        trimestresProductivos: trimestresProductivos,
       );
       selected = programa;
       final index = _items.indexWhere((p) => p.id == id);

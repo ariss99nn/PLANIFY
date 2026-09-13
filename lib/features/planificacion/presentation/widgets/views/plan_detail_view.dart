@@ -105,10 +105,72 @@ class _PlanDetailViewState extends State<PlanDetailView> {
 
     if (confirm != true || !mounted) return;
 
-    final resultado =
-        await context.read<PlanificacionProvider>().generarHorario();
+    final provider = context.read<PlanificacionProvider>();
+    final resultado = await provider.generarHorario();
     if (!mounted) return;
-    if (resultado != null) _mostrarResultadoHorario(resultado);
+
+    if (resultado != null) {
+      _mostrarResultadoHorario(resultado);
+      return;
+    }
+
+    // MODIFICACIÓN (bhorario/planificación): antes, si ya existían
+    // bloques para la ficha, el usuario solo veía el mensaje de error
+    // crudo del backend y no tenía ninguna acción posible desde la app.
+    // Ahora, si el error es justo ese caso, se ofrece regenerar.
+    final error = provider.error ?? '';
+    if (error.toLowerCase().contains('ya existen') &&
+        error.toLowerCase().contains('regenerar')) {
+      await _confirmarYRegenerar();
+    } else if (error.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error)),
+      );
+    }
+  }
+
+  Future<void> _confirmarYRegenerar() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0C1E29),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Ya existe un horario para esta ficha',
+            style: TextStyle(color: Color(0xFFEAFBF4))),
+        content: const Text(
+          'Se borrarán los bloques horarios actuales de la ficha y se '
+          'generarán de nuevo desde el plan aprobado. Esta acción no se '
+          'puede deshacer. ¿Confirmas?',
+          style: TextStyle(color: Color(0xFF9DC5B5)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Regenerar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    final resultado =
+        await context.read<PlanificacionProvider>().regenerarHorario();
+    if (!mounted) return;
+    if (resultado != null) {
+      _mostrarResultadoHorario(resultado);
+    } else {
+      final error = context.read<PlanificacionProvider>().error;
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error)),
+        );
+      }
+    }
   }
 
   void _mostrarResultadoHorario(ResultadoGenerarHorario r) {

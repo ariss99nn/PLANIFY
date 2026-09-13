@@ -24,6 +24,8 @@ class UserService {
     required String email,
     required String password,
     required String rol,
+    String?         telefono,
+    String?         direccion,
     XFile?          imagen,
   }) async {
     final token = await TokenStorage.getAccessToken();
@@ -37,6 +39,10 @@ class UserService {
         'password':  password,
         'password2': password,
         'rol':       rol,
+        if (telefono != null && telefono.trim().isNotEmpty)
+          'telefono': telefono.trim(),
+        if (direccion != null && direccion.trim().isNotEmpty)
+          'direccion': direccion.trim(),
       },
       xfile:      imagen,
       xfileField: 'imagen',
@@ -81,6 +87,75 @@ class UserService {
       '/users/$id/activate/',
       token: token,
       data:  {'confirmacion': true},
+    );
+  }
+
+  /// Elimina PERMANENTEMENTE al usuario (a diferencia de [deactivateUser],
+  /// que solo apaga is_active). Requiere que [confirmarEmail] coincida
+  /// exactamente con el email del usuario -- doble confirmación exigida
+  /// también por el backend.
+  static Future<void> eliminarUsuario(
+    int id, {
+    required String confirmarEmail,
+  }) async {
+    final token = await TokenStorage.getAccessToken();
+    await ApiService.delete(
+      '/users/$id/eliminar/',
+      token: token,
+      data: {
+        'confirmacion': true,
+        'confirmar_email': confirmarEmail.trim(),
+      },
+    );
+  }
+
+  // ── Permisos temporales ──────────────────────────────────────────────
+
+  static Future<dynamic> getPermisosDisponibles() async {
+    final token = await TokenStorage.getAccessToken();
+    return ApiService.get('/users/permisos-disponibles/', token: token);
+  }
+
+  static Future<dynamic> getAsignacionesPermisos({
+    int?  usuarioId,
+    bool? activo,
+  }) async {
+    final token = await TokenStorage.getAccessToken();
+    return ApiService.get(
+      '/users/permisos-temporales/',
+      token: token,
+      queryParams: {
+        if (usuarioId != null) 'usuario': '$usuarioId',
+        if (activo != null) 'activo': '$activo',
+      },
+    );
+  }
+
+  static Future<dynamic> asignarPermiso({
+    required int      usuarioId,
+    required int      permisoId,
+    required String   motivo,
+    required DateTime fechaExpiracion,
+  }) async {
+    final token = await TokenStorage.getAccessToken();
+    return ApiService.post(
+      '/users/permisos-temporales/',
+      token: token,
+      data: {
+        'usuario': usuarioId,
+        'permiso': permisoId,
+        'motivo': motivo.trim(),
+        'fecha_expiracion': fechaExpiracion.toIso8601String(),
+      },
+    );
+  }
+
+  static Future<void> revocarAsignacionPermiso(int id) async {
+    final token = await TokenStorage.getAccessToken();
+    await ApiService.patch(
+      '/users/permisos-temporales/$id/revocar/',
+      token: token,
+      data: {'confirmacion': true},
     );
   }
 

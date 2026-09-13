@@ -10,6 +10,8 @@ class UserModel {
   final bool     isActive;
   final bool     emailVerificado;
   final String?  imagenUrl;
+  final String   telefono;
+  final String   direccion;
   final DateTime fechaCreacion;
   final DateTime fechaModificacion;
 
@@ -23,6 +25,8 @@ class UserModel {
     required this.isActive,
     required this.emailVerificado,
     this.imagenUrl,
+    this.telefono = '',
+    this.direccion = '',
     required this.fechaCreacion,
     required this.fechaModificacion,
   });
@@ -38,6 +42,8 @@ class UserModel {
       isActive:          json['is_active']        as bool,
       emailVerificado:   json['email_verificado'] as bool? ?? false,
       imagenUrl:         json['imagen_url']       as String?,
+      telefono:          json['telefono']  as String? ?? '',
+      direccion:         json['direccion'] as String? ?? '',
       fechaCreacion:     DateTime.parse(json['fecha_creacion']     as String),
       fechaModificacion: DateTime.parse(json['fecha_modificacion'] as String),
     );
@@ -60,6 +66,8 @@ class UserModel {
     bool?     isActive,
     bool?     emailVerificado,
     String?   imagenUrl,
+    String?   telefono,
+    String?   direccion,
     DateTime? fechaCreacion,
     DateTime? fechaModificacion,
   }) {
@@ -73,6 +81,8 @@ class UserModel {
       isActive:          isActive          ?? this.isActive,
       emailVerificado:   emailVerificado   ?? this.emailVerificado,
       imagenUrl:         imagenUrl         ?? this.imagenUrl,
+      telefono:          telefono          ?? this.telefono,
+      direccion:         direccion         ?? this.direccion,
       fechaCreacion:     fechaCreacion     ?? this.fechaCreacion,
       fechaModificacion: fechaModificacion ?? this.fechaModificacion,
     );

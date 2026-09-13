@@ -107,28 +107,19 @@ class GenerarHorarioUseCase {
   }
 }
 
-class AutoGenerarPlanUseCase {
+// MODIFICACIÓN (bhorario/planificación): antes no existía forma de
+// regenerar un horario ya creado -- había que borrar los bloques uno por
+// uno a mano desde Gestión de Aulas/Horarios. Borra los bloques
+// existentes del plan y vuelve a generar desde cero.
+class RegenerarHorarioUseCase {
   final PlanificacionRepository _repo;
-  const AutoGenerarPlanUseCase(this._repo);
+  const RegenerarHorarioUseCase(this._repo);
 
-  Future<ResultadoAutoGeneracion> call({
-    required int      fichaId,
-    required int      trimestre,
-    DateTime?         fechaInicio,
-    DateTime?         fechaFin,
-  }) {
-    if (trimestre <= 0) {
-      throw const PlanificacionException('El trimestre debe ser mayor a 0.');
-    }
-    if (fechaInicio != null && fechaFin != null && !fechaFin.isAfter(fechaInicio)) {
+  Future<ResultadoGenerarHorario> call(PlanTrimestralDetalle plan) {
+    if (plan.estado != EstadoPlan.aprobado) {
       throw const PlanificacionException(
-          'La fecha de fin debe ser posterior a la de inicio.');
+          'El plan debe estar en estado Aprobado para generar horarios.');
     }
-    return _repo.autoGenerarPlan(
-      fichaId:     fichaId,
-      trimestre:   trimestre,
-      fechaInicio: fechaInicio,
-      fechaFin:    fechaFin,
-    );
+    return _repo.regenerarHorario(plan.id);
   }
 }

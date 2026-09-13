@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/theme/theme.dart';
+import '../../../../core/widgets/cyber_home_back_button.dart';
 import '../../data/repositories_impl/novedad_repository_impl.dart';
 import '../../data/repositories_impl/reporte_repository_impl.dart';
 import '../providers/novedad_provider.dart';
@@ -108,7 +109,7 @@ class _ReportesGestionScreenState extends State<ReportesGestionScreen> {
                   ? _volverAReportes
                   : _volverANovedades,
             )
-          : null,
+          : const CyberHomeBackButton(),
       backgroundColor: AppTheme.background,
       elevation: 0,
     );

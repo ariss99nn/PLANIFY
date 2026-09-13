@@ -103,4 +103,15 @@ class EquipamientoRemoteDatasource {
     ) as Map<String, dynamic>;
     return EquipamientoDetalleModel.fromJson(data);
   }
+
+  Future<void> eliminarEquipamiento(int id, {required String confirmarNombre}) async {
+    await ApiService.delete(
+      '/equipamiento/$id/eliminar/',
+      token: await _token(),
+      data: {
+        'confirmacion': true,
+        'confirmar_nombre': confirmarNombre.trim(),
+      },
+    );
+  }
 }

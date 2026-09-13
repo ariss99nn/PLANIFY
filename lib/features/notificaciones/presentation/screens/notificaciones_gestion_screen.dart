@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/widgets/cyber_home_back_button.dart';
 import '../providers/notificaciones_provider.dart';
 import '../widgets/notificaciones_list_view.dart';
 
@@ -18,6 +19,7 @@ class NotificacionesGestionScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const CyberHomeBackButton(),
         title: const Text('Notificaciones'),
         actions: [
           Padding(

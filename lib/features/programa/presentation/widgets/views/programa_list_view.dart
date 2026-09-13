@@ -203,6 +203,11 @@ class _ProgramaCard extends StatelessWidget {
                   _MetaTag(icon: Icons.layers_outlined, label: item.tipoFormacionDisplay),
                   _MetaTag(icon: Icons.schedule_outlined, label: '${item.totalHoras} h'),
                   _MetaTag(
+                    icon: Icons.calendar_month_outlined,
+                    label: '${item.duracionEstimadaMeses} meses '
+                        '(${item.trimestresFormacionTotales} trim.)',
+                  ),
+                  _MetaTag(
                     icon: Icons.dns_outlined,
                     label: '${item.totalVersiones} versión(es)',
                   ),

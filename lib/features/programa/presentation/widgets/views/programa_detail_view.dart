@@ -126,7 +126,7 @@ class _ProgramaDetailViewState extends State<ProgramaDetailView> {
                       ),
                       _InfoBlock(label: 'Total de horas', value: '${programa.totalHoras} h'),
                       _InfoBlock(
-                        label: 'Trimestres totales',
+                        label: 'Trimestres lectivos',
                         value: '${programa.trimestresTotales}',
                       ),
                       if (programa.esCadenaFormacion)
@@ -134,6 +134,29 @@ class _ProgramaDetailViewState extends State<ProgramaDetailView> {
                           label: 'Trimestres en etapa lectiva',
                           value: '${programa.trimestresCadena ?? '-'}',
                         ),
+                      // MODIFICACIÓN (Módulo 7): trimestres de etapa
+                      // productiva (efectivo = override del programa o
+                      // preset SENA del nivel) y el total de la formación
+                      // completa (lectiva + productiva).
+                      _InfoBlock(
+                        label: 'Trimestres etapa productiva',
+                        value: programa.trimestresProductivosEfectivos > 0
+                            ? '${programa.trimestresProductivosEfectivos}'
+                                '${programa.trimestresProductivos == null ? ' (estándar SENA)' : ''}'
+                            : 'Sin etapa productiva',
+                      ),
+                      _InfoBlock(
+                        label: 'Total formación',
+                        value: '${programa.trimestresFormacionTotales} trimestres',
+                      ),
+                      // MODIFICACIÓN (más automatización): duración
+                      // estimada real, recalculada por el backend a
+                      // partir de los trimestres guardados del programa
+                      // (no un texto fijo de ayuda del formulario).
+                      _InfoBlock(
+                        label: 'Duración estimada',
+                        value: '${programa.duracionEstimadaMeses} meses',
+                      ),
                     ],
                   ),
                   if (programa.descripcion.isNotEmpty) ...[

@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/models/competencia_model.dart';
+import '../../domain/entities/competencia_entity.dart';
 import '../providers/competencia_provider.dart';
 import '../providers/asignatura_provider.dart';
 import '../../competencia_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 
 class CompetenciaFormScreen extends StatefulWidget {
-  final CompetenciaItem? existing;
+  final CompetenciaEntity? existing;
   final int? preAsignaturaId;
 
   const CompetenciaFormScreen({super.key, this.existing, this.preAsignaturaId});
@@ -67,7 +67,7 @@ class _CompetenciaFormScreenState extends State<CompetenciaFormScreen> {
     final prov = context.read<CompetenciaProvider>();
     prov.clearSaveError();
 
-    CompetenciaItem? result;
+    CompetenciaEntity? result;
     if (_isEdit) {
       result = await prov.update(widget.existing!.id, {
         'nombre':      _nombre.text.trim(),

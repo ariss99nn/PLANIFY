@@ -54,13 +54,30 @@ class AlertasProvider extends ChangeNotifier {
   String? _filtroTipo;
   String? get filtroTipo => _filtroTipo;
 
+  int? _filtroPrioridad;
+  int? get filtroPrioridad => _filtroPrioridad;
+
   /// Aplica ambos filtros en una sola operación y relanza la carga.
   /// Evita la double-request del diseño anterior con dos callbacks separados.
-  void aplicarFiltros({String? estado, String? tipo}) {
-    if (_filtroEstado == estado && _filtroTipo == tipo) return;
+  void aplicarFiltros({String? estado, String? tipo, int? prioridad}) {
+    if (_filtroEstado == estado &&
+        _filtroTipo == tipo &&
+        _filtroPrioridad == prioridad) {
+      return;
+    }
     _filtroEstado = estado;
     _filtroTipo = tipo;
+    _filtroPrioridad = prioridad;
     cargar();
+  }
+
+  /// Atajo: alterna el filtro "solo alertas urgentes" (prioridad ALTA).
+  void alternarUrgentes() {
+    aplicarFiltros(
+      estado: null,
+      tipo: null,
+      prioridad: _filtroPrioridad == 1 ? null : 1,
+    );
   }
 
   // ── Carga inicial / refresh ───────────────────────────────────────────────
@@ -77,6 +94,7 @@ class AlertasProvider extends ChangeNotifier {
       AlertaFiltros(
         estado: _filtroEstado,
         tipo: _filtroTipo,
+        prioridad: _filtroPrioridad,
         page: _page,
         pageSize: _pageSize,
       ),
@@ -113,6 +131,7 @@ class AlertasProvider extends ChangeNotifier {
       AlertaFiltros(
         estado: _filtroEstado,
         tipo: _filtroTipo,
+        prioridad: _filtroPrioridad,
         page: _page + 1,
         pageSize: _pageSize,
       ),

@@ -58,4 +58,9 @@ class EquipamientoRepositoryImpl implements EquipamientoRepository {
     final model = await _datasource.updateEquipamiento(id, fields, imagen: imagen);
     return model.toEntity();
   }
+
+  @override
+  Future<void> eliminarEquipamiento(int id, {required String confirmarNombre}) {
+    return _datasource.eliminarEquipamiento(id, confirmarNombre: confirmarNombre);
+  }
 }

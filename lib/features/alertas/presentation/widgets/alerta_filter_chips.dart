@@ -10,16 +10,22 @@ import '../../../../core/theme/theme.dart';
 class AlertaFilterChips extends StatelessWidget {
   final String? filtroEstado;
   final String? filtroTipo;
+  final int? filtroPrioridad;
 
   /// Callback unificado: emite (estado, tipo) como un par.
   /// null en cualquiera de los dos significa "sin filtro".
   final void Function(String? estado, String? tipo) onFiltrosChanged;
 
+  /// Alterna el filtro de prioridad ALTA (alertas urgentes sin leer).
+  final VoidCallback onUrgentesToggle;
+
   const AlertaFilterChips({
     super.key,
     this.filtroEstado,
     this.filtroTipo,
+    this.filtroPrioridad,
     required this.onFiltrosChanged,
+    required this.onUrgentesToggle,
   });
 
   @override
@@ -33,8 +39,15 @@ class AlertaFilterChips extends StatelessWidget {
           children: [
             _Chip(
               label: 'Todas',
-              selected: filtroEstado == null && filtroTipo == null,
+              selected: filtroEstado == null &&
+                  filtroTipo == null &&
+                  filtroPrioridad == null,
               onTap: () => onFiltrosChanged(null, null),
+            ),
+            _Chip(
+              label: '🔴 Urgentes',
+              selected: filtroPrioridad == 1,
+              onTap: onUrgentesToggle,
             ),
             _Chip(
               label: 'Pendientes',

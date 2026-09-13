@@ -23,6 +23,7 @@ abstract class ProgramaRepository {
     int trimestresTotales,
     ProgramaTipoFormacion tipoFormacion,
     int? trimestresCadena,
+    int? trimestresProductivos,
   });
 
   Future<ProgramaEntity> update({
@@ -36,5 +37,6 @@ abstract class ProgramaRepository {
     int? trimestresTotales,
     ProgramaTipoFormacion? tipoFormacion,
     int? trimestresCadena,
+    int? trimestresProductivos,
   });
 }

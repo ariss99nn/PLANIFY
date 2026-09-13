@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../../core/api/api_service.dart';
 import '../../../../../core/theme/theme.dart';
 import '../../../../../core/widgets/widgets.dart';
 import '../../../domain/entities/aula_entity.dart';
@@ -78,6 +79,7 @@ class _AulaListViewState extends State<AulaListView>
           onTipoChanged:   (v) => setState(() => _tipoFiltro   = v),
           onApply:         _applyFiltros,
           onClear:         _clearFiltros,
+          onRefresh:       () => context.read<AulaProvider>().fetchAulas(),
         ),
         Expanded(child: _AulaListBody(canWrite: widget.canWrite)),
       ],
@@ -93,6 +95,7 @@ class _FiltrosBar extends StatelessWidget {
   final ValueChanged<String?> onTipoChanged;
   final VoidCallback onApply;
   final VoidCallback onClear;
+  final VoidCallback onRefresh;
 
   const _FiltrosBar({
     required this.searchCtrl,
@@ -102,6 +105,7 @@ class _FiltrosBar extends StatelessWidget {
     required this.onTipoChanged,
     required this.onApply,
     required this.onClear,
+    required this.onRefresh,
   });
 
   @override
@@ -152,6 +156,11 @@ class _FiltrosBar extends StatelessWidget {
                 tooltip: 'Limpiar filtros',
                 onPressed: onClear,
               ),
+              IconButton(
+                icon: const Icon(Icons.refresh_rounded, color: AppTheme.primary),
+                tooltip: 'Actualizar',
+                onPressed: onRefresh,
+              ),
             ],
           ),
         ],
@@ -193,10 +202,15 @@ class _AulaListBody extends StatelessWidget {
           child: RefreshIndicator(
             color: AppTheme.primary,
             onRefresh: () => context.read<AulaProvider>().fetchAulas(),
-            child: ListView.separated(
+            child: GridView.builder(
               padding: const EdgeInsets.all(16),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 190,
+                mainAxisSpacing: 14,
+                crossAxisSpacing: 14,
+                childAspectRatio: 0.60,
+              ),
               itemCount: provider.aulas.length + (provider.hasMore ? 1 : 0),
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (ctx, i) {
                 if (i >= provider.aulas.length) {
                   return const _LoadMoreIndicator();
@@ -215,14 +229,11 @@ class _LoadMoreIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 20),
-      child: Center(
-        child: SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(strokeWidth: 2.4, color: AppTheme.primary),
-        ),
+    return const Center(
+      child: SizedBox(
+        width: 22,
+        height: 22,
+        child: CircularProgressIndicator(strokeWidth: 2.4, color: AppTheme.primary),
       ),
     );
   }
@@ -249,8 +260,8 @@ class _AulaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(24),
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
@@ -258,59 +269,89 @@ class _AulaCard extends StatelessWidget {
           ),
         ).then((_) => context.read<AulaProvider>().fetchAulas()),
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 48, height: 48,
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceLight,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.meeting_room, color: AppTheme.primary),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(aula.codigoAula,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                          color: AppTheme.textPrimary,
-                        )),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${aula.bloqueNombre} · ${aula.tipoAulaDisplay}',
-                      style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+              Stack(
+                children: [
+                  CyberSquareThumb(
+                    imageUrl: ApiService.buildMediaUrl(aula.imagenUrl),
+                    fallbackIcon: Icons.meeting_room,
+                  ),
+                  Positioned(
+                    right: 2, top: 2,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text('P${aula.piso}',
+                          style: const TextStyle(
+                              fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(Icons.people_outline, size: 13, color: AppTheme.textSecondary),
-                        const SizedBox(width: 4),
-                        Text('${aula.capacidad} personas',
-                            style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                        const SizedBox(width: 10),
-                        CyberEstadoBadge.fromCodigo(aula.estado, aula.estadoDisplay),
-                      ],
+                  ),
+                  if (canWrite)
+                    Positioned(
+                      left: 2, top: 2,
+                      child: _MiniIconButton(
+                        icon: Icons.edit_outlined,
+                        onTap: () => _openEditForm(context),
+                      ),
                     ),
-                  ],
-                ),
+                ],
               ),
-              const SizedBox(width: 4),
-              if (canWrite)
-                CyberActionButton(
-                  icon: Icons.edit_outlined,
-                  color: AppTheme.primary,
-                  tooltip: 'Editar',
-                  onTap: () => _openEditForm(context),
-                )
-              else
-                const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+              const SizedBox(height: 8),
+              Text(aula.codigoAula,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.textPrimary)),
+              const SizedBox(height: 2),
+              Text(
+                '${aula.bloqueNombre} · ${aula.tipoAulaDisplay}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.people_outline, size: 12, color: AppTheme.textSecondary),
+                  const SizedBox(width: 3),
+                  Expanded(
+                    child: Text('${aula.capacidad}',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              CyberEstadoBadge.fromCodigo(aula.estado, aula.estadoDisplay),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  const _MiniIconButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.55),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(icon, size: 15, color: Colors.white),
         ),
       ),
     );

@@ -32,7 +32,12 @@ String _dateToStr(DateTime d) =>
 
 class DisponibilidadView extends StatefulWidget {
   final int docenteId;
-  const DisponibilidadView({super.key, required this.docenteId});
+  final VoidCallback onBack;
+  const DisponibilidadView({
+    super.key,
+    required this.docenteId,
+    required this.onBack,
+  });
 
   @override
   State<DisponibilidadView> createState() => _DisponibilidadViewState();
@@ -215,6 +220,11 @@ class _DisponibilidadViewState extends State<DisponibilidadView> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Volver',
+          onPressed: widget.onBack,
+        ),
         title: const Text('Disponibilidad'),
         backgroundColor: AppTheme.background,
         foregroundColor: AppTheme.textPrimary,

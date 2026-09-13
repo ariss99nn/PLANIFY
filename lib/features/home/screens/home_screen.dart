@@ -6,7 +6,6 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/home_navigation_provider.dart';
-import '../widgets/dashboard_view.dart';
 import '../widgets/home_background.dart';
 import '../widgets/home_bottom_nav.dart';
 import '../widgets/home_drawer.dart';
@@ -39,17 +38,23 @@ class HomeScreen extends StatelessWidget {
       userId: user.id,
       isManager: isManager,
       isStaff: isStaff,
+      isEstudiante: isEstudiante,
     );
     final drawerItems = HomeRouter.buildDrawerItems(
       isManager: isManager,
       isStaff: isStaff,
+      isEstudiante: isEstudiante,
     );
 
     final safeIndex = navProvider.currentIndex.clamp(0, screens.length - 1);
     final isDesktop = _isDesktop(context);
 
     return Scaffold(
-      drawer: (!isEstudiante && !isDesktop)
+      // El drawer (perfil, editar perfil, logout, y las secciones propias
+      // del rol) está disponible para TODOS los roles, no solo gestión.
+      // Antes se ocultaba por completo para ESTUDIANTE, dejándolo sin
+      // forma de ver/editar su perfil o cerrar sesión.
+      drawer: !isDesktop
           ? _buildHomeDrawer(
               context: context,
               auth: auth,
@@ -63,32 +68,49 @@ class HomeScreen extends StatelessWidget {
           const HomeBackground(),
           Row(
             children: [
-              if (isDesktop && !isEstudiante)
+              if (isDesktop) ...[
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
+                  duration: const Duration(milliseconds: 220),
                   curve: Curves.easeInOut,
-                  width: navProvider.drawerVisible ? 280 : 0,
-                  child: navProvider.drawerVisible
-                      ? _buildHomeDrawer(
-                          context: context,
-                          auth: auth,
-                          drawerItems: drawerItems,
-                          safeIndex: safeIndex,
-                          permanent: true,
-                        )
-                      : const SizedBox.shrink(),
+                  width: navProvider.sidebarCollapsed ? 76 : 280,
+                  child: _buildHomeDrawer(
+                    context: context,
+                    auth: auth,
+                    drawerItems: drawerItems,
+                    safeIndex: safeIndex,
+                    permanent: true,
+                    collapsed: navProvider.sidebarCollapsed,
+                    onToggleCollapse: () => context
+                        .read<HomeNavigationProvider>()
+                        .toggleSidebarCollapsed(),
+                  ),
                 ),
+                // Separación visual clara entre el panel de navegación y
+                // el contenido, en vez de quedar pegados uno al otro.
+                Container(width: 1, color: AppTheme.border.withValues(alpha: 0.6)),
+              ],
               Expanded(
                 child:
                     IndexedStack(index: safeIndex, children: screens),
               ),
             ],
           ),
-          if (isDesktop && !isEstudiante)
-            _DrawerToggleButton(
-              visible: navProvider.drawerVisible,
-              onToggle: () =>
-                  context.read<HomeNavigationProvider>().toggleDrawer(),
+          if (!isDesktop)
+            // MODIFICACIÓN: en pantallas angostas (móvil, o ventana no
+            // maximizada) el Drawer existía en el código -- perfil,
+            // editar perfil y logout ya no se ocultan por rol -- pero no
+            // había NINGUNA forma visible de abrirlo. El HomeBottomNav del
+            // estudiante tiene 3 tabs fijos sin acceso al drawer; la
+            // única vía era un swipe desde el borde, poco fiable en
+            // Flutter Web y nada descubrible. Por eso se sentía
+            // "bloqueado por completo" aunque el contenido ya estuviera
+            // arreglado. Se usa un Builder para obtener un context
+            // descendiente de ESTE Scaffold (el de HomeScreen, dueño del
+            // drawer) y poder llamar Scaffold.of(context).openDrawer().
+            Builder(
+              builder: (innerContext) => _MobileMenuButton(
+                onTap: () => Scaffold.of(innerContext).openDrawer(),
+              ),
             ),
         ],
       ),
@@ -109,6 +131,8 @@ class HomeScreen extends StatelessWidget {
     required List<DrawerItem> drawerItems,
     required int safeIndex,
     required bool permanent,
+    bool collapsed = false,
+    VoidCallback? onToggleCollapse,
   }) =>
       HomeDrawer(
         auth: auth,
@@ -117,6 +141,8 @@ class HomeScreen extends StatelessWidget {
         onTap: (index) =>
             context.read<HomeNavigationProvider>().setCurrentIndex(index),
         permanent: permanent,
+        collapsed: collapsed,
+        onToggleCollapse: onToggleCollapse,
       );
 }
 
@@ -149,40 +175,41 @@ class _NoSessionView extends StatelessWidget {
   }
 }
 
-// ── Botón toggle drawer desktop ───────────────────────────────────────────────
-class _DrawerToggleButton extends StatelessWidget {
-  final bool visible;
-  final VoidCallback onToggle;
-  const _DrawerToggleButton({required this.visible, required this.onToggle});
+// ── Botón flotante para abrir el drawer en layouts angostos ────────────────
+// Abajo-derecha a propósito: varias pantallas hijas (Asistente, Horarios)
+// tienen su propio AppBar arriba -- ponerlo arriba chocaría con esos.
+class _MobileMenuButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _MobileMenuButton({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return Positioned(
-      top: 16,
-      left: visible ? 288 : 8,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeInOut,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onToggle,
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppTheme.surface.withOpacity(0.5),
-                borderRadius: BorderRadius.circular(12),
-                border:
-                    Border.all(color: AppTheme.border.withOpacity(0.5)),
-              ),
-              child: Icon(
-                visible
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
-                color: AppTheme.primary,
-                size: 22,
-              ),
+      bottom: 16,
+      right: 16,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(28),
+          child: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppTheme.surface.withOpacity(0.92),
+              shape: BoxShape.circle,
+              border: Border.all(color: AppTheme.border),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.glow.withOpacity(0.25),
+                  blurRadius: 12,
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.menu_rounded,
+              color: AppTheme.primary,
+              size: 24,
             ),
           ),
         ),
@@ -190,3 +217,4 @@ class _DrawerToggleButton extends StatelessWidget {
     );
   }
 }
+

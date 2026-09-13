@@ -1,6 +1,7 @@
 // lib/main.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 
 import 'config/app_providers_config.dart';
@@ -13,6 +14,13 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // ──────────────────────────────────────────────────────────────────────────
+  // Inicializar datos de formato de fecha/hora en español -- sin esto,
+  // cualquier DateFormat(..., 'es') (novedades, reportes) lanza
+  // LocaleDataException: "Locale data has not been initialized".
+  // ──────────────────────────────────────────────────────────────────────────
+  await initializeDateFormatting('es');
+
+  // ──────────────────────────────────────────────────────────────────────────
   // Cargar variables de entorno
   // ──────────────────────────────────────────────────────────────────────────
   await dotenv.load(fileName: 'assets/config/.env');
@@ -21,20 +29,15 @@ void main() async {
   // Configurar URLs (desde environment variables o .env)
   // ──────────────────────────────────────────────────────────────────────────
   const _dartApi = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-  const _dartWs = String.fromEnvironment('WS_BASE_URL', defaultValue: '');
 
   final apiUrl = _dartApi.isNotEmpty
       ? _dartApi
       : (dotenv.env['API_BASE_URL'] ?? 'http://10.0.2.2:8000');
 
-  final wsUrl = _dartWs.isNotEmpty
-      ? _dartWs
-      : (dotenv.env['WS_BASE_URL'] ?? 'ws://localhost:8000');
-
   // Configurar servicio de API
   ApiService.configure(baseUrl: apiUrl);
 
-  runApp(PlanifyApp(apiUrl: apiUrl, wsUrl: wsUrl));
+  runApp(PlanifyApp(apiUrl: apiUrl));
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -42,12 +45,10 @@ void main() async {
 // ──────────────────────────────────────────────────────────────────────────────
 class PlanifyApp extends StatelessWidget {
   final String apiUrl;
-  final String wsUrl;
 
   const PlanifyApp({
     super.key,
     required this.apiUrl,
-    required this.wsUrl,
   });
 
   @override
@@ -55,7 +56,6 @@ class PlanifyApp extends StatelessWidget {
     // Configurar providers mediante la clase centralizada
     final providersConfig = AppProvidersConfig(
       apiUrl: apiUrl,
-      wsUrl: wsUrl,
     );
 
     return MultiProvider(

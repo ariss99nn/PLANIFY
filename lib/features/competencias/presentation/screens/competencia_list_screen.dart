@@ -139,6 +139,7 @@ class _CompetenciaListScreenState extends State<CompetenciaListScreen> {
                   pinned: true,
                   backgroundColor: CT.background,
                   expandedHeight: 100,
+                  leading: const CyberHomeBackButton(),
                   flexibleSpace: FlexibleSpaceBar(
                     title: Text(
                       widget.asignaturaNombre ?? 'Competencias',

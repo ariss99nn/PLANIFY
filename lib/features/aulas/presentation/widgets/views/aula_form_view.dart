@@ -10,6 +10,7 @@ import '../../../../../core/api/api_service.dart';
 import '../../../../../core/theme/theme.dart';
 import '../../../../../core/widgets/widgets.dart';
 import '../../../domain/entities/aula_entity.dart';
+import '../../../domain/entities/bloque_entity.dart';
 import '../../../domain/entities/equipamiento_entity.dart';
 import '../../providers/aula_provider.dart';
 
@@ -24,14 +25,15 @@ class AulaFormView extends StatefulWidget {
 class _AulaFormViewState extends State<AulaFormView> {
   final _formKey = GlobalKey<FormState>();
 
-  late final TextEditingController _codigoCtrl;
   late final TextEditingController _capacidadCtrl;
   late final TextEditingController _descripcionCtrl;
-  late final TextEditingController _pisoCtrl;
+  late final TextEditingController _codigoManualCtrl;
 
   String?    _tipoAula;
   String?    _estado;
   int?       _bloqueId;
+  int?       _piso;
+  bool       _codigoAutomatico = true;
   XFile?     _imagen;
   Uint8List? _imagenBytes;
   late List<int> _equipamientoIds;
@@ -54,13 +56,13 @@ class _AulaFormViewState extends State<AulaFormView> {
   void initState() {
     super.initState();
     final a          = widget.aula;
-    _codigoCtrl      = TextEditingController(text: a?.codigoAula ?? '');
     _capacidadCtrl   = TextEditingController(text: a != null ? a.capacidad.toString() : '');
     _descripcionCtrl = TextEditingController(text: a?.descripcion ?? '');
-    _pisoCtrl        = TextEditingController(text: a != null ? a.piso.toString() : '');
+    _codigoManualCtrl = TextEditingController(text: a?.codigoAula ?? '');
     _tipoAula        = a?.tipoAula;
     _estado          = a?.estado ?? 'ACT';
     _bloqueId        = a?.bloque.id;
+    _piso            = a?.piso;
     _equipamientoIds = a?.equipamiento.map((e) => e.id).toList() ?? [];
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -73,10 +75,9 @@ class _AulaFormViewState extends State<AulaFormView> {
 
   @override
   void dispose() {
-    _codigoCtrl.dispose();
     _capacidadCtrl.dispose();
     _descripcionCtrl.dispose();
-    _pisoCtrl.dispose();
+    _codigoManualCtrl.dispose();
     super.dispose();
   }
 
@@ -87,17 +88,25 @@ class _AulaFormViewState extends State<AulaFormView> {
     setState(() { _imagen = picked; _imagenBytes = bytes; });
   }
 
+  BloqueResumenEntity? _bloqueSeleccionado(List<BloqueResumenEntity> bloques) {
+    if (_bloqueId == null) return null;
+    for (final b in bloques) {
+      if (b.id == _bloqueId) return b;
+    }
+    return null;
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
     final fields = <String, String>{
-      if (!_isEdit) 'codigo_aula': _codigoCtrl.text.trim(),
       'capacidad':   _capacidadCtrl.text.trim(),
       'tipo_aula':   _tipoAula!,
       'estado':      _estado!,
       'bloque':      _bloqueId!.toString(),
-      'piso':        _pisoCtrl.text.trim(),
+      'piso':        _piso!.toString(),
       'descripcion': _descripcionCtrl.text.trim(),
+      if (!_codigoAutomatico) 'codigo_aula': _codigoManualCtrl.text.trim(),
     };
 
     final provider = context.read<AulaProvider>();
@@ -116,6 +125,7 @@ class _AulaFormViewState extends State<AulaFormView> {
   Widget build(BuildContext context) {
     final provider  = context.watch<AulaProvider>();
     final isLoading = provider.formStatus == AulaStatus.loading;
+    final bloqueSel = _bloqueSeleccionado(provider.bloques);
 
     return Scaffold(
       appBar: AppBar(
@@ -134,69 +144,194 @@ class _AulaFormViewState extends State<AulaFormView> {
             children: [
               if (provider.formStatus == AulaStatus.error)
                 CyberErrorBanner(message: provider.formError),
-              if (!_isEdit) ...[
-                const CyberFieldLabel('Código del aula', required: true),
-                TextFormField(
-                  controller: _codigoCtrl,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(hintText: 'Ej. A-101'),
-                  validator: (v) => v == null || v.trim().isEmpty ? 'Campo requerido' : null,
+
+              // ── Código: automático (por bloque) o manual ──────────────
+              InkWell(
+                onTap: () => setState(() => _codigoAutomatico = !_codigoAutomatico),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: _codigoAutomatico,
+                        onChanged: (v) => setState(() => _codigoAutomatico = v ?? true),
+                      ),
+                      const Expanded(
+                        child: Text(
+                          'Generar código automáticamente (ej. "C-1")',
+                          style: TextStyle(fontSize: 13, color: AppTheme.textPrimary),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
+              ),
+              if (!_codigoAutomatico) ...[
+                const CyberFieldLabel('Código o nombre del aula', required: true),
+                TextFormField(
+                  controller: _codigoManualCtrl,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(hintText: 'Ej. Biblioteca, Audiovisuales…'),
+                  validator: (v) => !_codigoAutomatico && (v == null || v.trim().isEmpty)
+                      ? 'Campo requerido'
+                      : null,
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Usa esto para aulas con nombre propio en vez de un código secuencial.',
+                  style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                ),
+                const SizedBox(height: 12),
+              ] else if (_isEdit) ...[
+                const CyberFieldLabel('Código actual'),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceLight,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.tag, size: 16, color: AppTheme.textSecondary),
+                      const SizedBox(width: 8),
+                      Text(widget.aula!.codigoAula,
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+                    ],
+                  ),
+                ),
               ],
+              const SizedBox(height: 16),
+
+              // ── Ubicación: bloque + piso ──────────────────────────────
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const CyberFieldLabel('Bloque', required: true),
+                        if (provider.bloquesStatus == AulaStatus.loading)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 12),
+                            child: Center(child: CircularProgressIndicator(color: AppTheme.primary)),
+                          )
+                        else
+                          DropdownButtonFormField<int>(
+                            value: _bloqueId,
+                            decoration: const InputDecoration(hintText: 'Selecciona'),
+                            items: provider.bloques
+                                .map((b) => DropdownMenuItem(
+                                      value: b.id,
+                                      child: Text('${b.codigo} · ${b.nombre}', overflow: TextOverflow.ellipsis),
+                                    ))
+                                .toList(),
+                            onChanged: (v) => setState(() {
+                              _bloqueId = v;
+                              _piso = null; // el rango de pisos cambia con el bloque
+                            }),
+                            validator: (v) => v == null ? 'Requerido' : null,
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const CyberFieldLabel('Piso', required: true),
+                        DropdownButtonFormField<int>(
+                          value: _piso,
+                          decoration: InputDecoration(
+                            hintText: bloqueSel == null ? 'Elige bloque' : 'Piso',
+                          ),
+                          items: bloqueSel == null
+                              ? const []
+                              : List.generate(
+                                  bloqueSel.pisos,
+                                  (i) => DropdownMenuItem(value: i + 1, child: Text('Piso ${i + 1}')),
+                                ),
+                          onChanged: bloqueSel == null ? null : (v) => setState(() => _piso = v),
+                          validator: (v) => v == null ? 'Requerido' : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (bloqueSel != null) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(Icons.layers_outlined, size: 13, color: AppTheme.textSecondary),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${bloqueSel.pisos} piso${bloqueSel.pisos != 1 ? 's' : ''} disponible${bloqueSel.pisos != 1 ? 's' : ''}',
+                      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                    ),
+                    if (_codigoAutomatico && !_isEdit && bloqueSel.siguienteCodigoAula != null) ...[
+                      const SizedBox(width: 10),
+                      const Icon(Icons.auto_awesome, size: 13, color: AppTheme.primary),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Código a asignar: ${bloqueSel.siguienteCodigoAula}',
+                        style: const TextStyle(fontSize: 12, color: AppTheme.primary, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+              const SizedBox(height: 16),
+
+              // ── Detalles: tipo, estado, capacidad ─────────────────────
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const CyberFieldLabel('Tipo de aula', required: true),
+                        DropdownButtonFormField<String>(
+                          value: _tipoAula,
+                          decoration: const InputDecoration(hintText: 'Tipo'),
+                          items: _tipos.map((e) => DropdownMenuItem(value: e.$1, child: Text(e.$2))).toList(),
+                          onChanged: (v) => setState(() => _tipoAula = v),
+                          validator: (v) => v == null ? 'Requerido' : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const CyberFieldLabel('Estado', required: true),
+                        DropdownButtonFormField<String>(
+                          value: _estado,
+                          decoration: const InputDecoration(hintText: 'Estado'),
+                          items: _estados.map((e) => DropdownMenuItem(value: e.$1, child: Text(e.$2))).toList(),
+                          onChanged: (v) => setState(() => _estado = v),
+                          validator: (v) => v == null ? 'Requerido' : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
               const CyberFieldLabel('Capacidad (personas)', required: true),
               TextFormField(
                 controller: _capacidadCtrl,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(hintText: 'Ej. 30'),
-                validator: (v) {
-                  if (v == null || v.isEmpty) return 'Campo requerido';
-                  final n = int.tryParse(v);
-                  if (n == null || n <= 0) return 'Debe ser mayor a 0';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              const CyberFieldLabel('Tipo de aula', required: true),
-              DropdownButtonFormField<String>(
-                value: _tipoAula,
-                decoration: const InputDecoration(hintText: 'Selecciona un tipo'),
-                items: _tipos.map((e) => DropdownMenuItem(value: e.$1, child: Text(e.$2))).toList(),
-                onChanged: (v) => setState(() => _tipoAula = v),
-                validator: (v) => v == null ? 'Campo requerido' : null,
-              ),
-              const SizedBox(height: 16),
-              const CyberFieldLabel('Estado', required: true),
-              DropdownButtonFormField<String>(
-                value: _estado,
-                decoration: const InputDecoration(hintText: 'Selecciona el estado'),
-                items: _estados.map((e) => DropdownMenuItem(value: e.$1, child: Text(e.$2))).toList(),
-                onChanged: (v) => setState(() => _estado = v),
-                validator: (v) => v == null ? 'Campo requerido' : null,
-              ),
-              const SizedBox(height: 16),
-              const CyberFieldLabel('Bloque', required: true),
-              if (provider.bloquesStatus == AulaStatus.loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Center(child: CircularProgressIndicator(color: AppTheme.primary)),
-                )
-              else
-                DropdownButtonFormField<int>(
-                  value: _bloqueId,
-                  decoration: const InputDecoration(hintText: 'Selecciona un bloque'),
-                  items: provider.bloques.map((b) => DropdownMenuItem(value: b.id, child: Text(b.nombre))).toList(),
-                  onChanged: (v) => setState(() => _bloqueId = v),
-                  validator: (v) => v == null ? 'Campo requerido' : null,
-                ),
-              const SizedBox(height: 16),
-              const CyberFieldLabel('Piso', required: true),
-              TextFormField(
-                controller: _pisoCtrl,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(hintText: 'Ej. 2'),
                 validator: (v) {
                   if (v == null || v.isEmpty) return 'Campo requerido';
                   final n = int.tryParse(v);
@@ -232,12 +367,13 @@ class _AulaFormViewState extends State<AulaFormView> {
               const CyberFieldLabel('Imagen (opcional)'),
               CyberImagePickerField(
                 onTap: _pickImage,
+                height: 140,
                 localBytes: _imagenBytes,
                 networkUrl: widget.aula?.imagenUrl != null
                     ? ApiService.buildMediaUrl(widget.aula!.imagenUrl)
                     : null,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               CyberButton(
                 label: _isEdit ? 'Guardar cambios' : 'Crear aula',
                 loading: isLoading,

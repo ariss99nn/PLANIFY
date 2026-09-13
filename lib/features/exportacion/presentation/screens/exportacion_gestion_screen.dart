@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/widgets/cyber_home_back_button.dart';
 import '../providers/exportacion_provider.dart';
 import '../widgets/views/exportar_view.dart';
 import '../widgets/views/historial_view.dart';
@@ -18,6 +19,7 @@ class ExportacionGestionScreen extends StatelessWidget {
         length: 2,
         child: Scaffold(
           appBar: AppBar(
+            leading: const CyberHomeBackButton(),
             title: const Text('Exportación de datos'),
             bottom: const TabBar(
               tabs: [

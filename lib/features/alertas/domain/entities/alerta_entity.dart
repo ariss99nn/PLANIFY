@@ -1,10 +1,26 @@
 import 'package:equatable/equatable.dart';
 
-enum TipoAlerta { conflicto, disponibilidad, sistema, desconocido }
+enum TipoAlerta {
+  conflicto,
+  disponibilidad,
+  docenteSobrecargado,
+  aulaMantenimiento,
+  equipamientoDanado,
+  fichaSinPlan,
+  planSinDocente,
+  fichaSinHorario,
+  sistema,
+  otra,
+  desconocido,
+}
 
 enum FormatoAlerta { email, sms, app, desconocido }
 
 enum EstadoAlerta { pendiente, enviada, leida, desconocido }
+
+enum PrioridadAlerta { alta, media, baja }
+
+enum OrigenAlerta { automatica, manual, desconocido }
 
 class AlertaEntity extends Equatable {
   final int id;
@@ -14,6 +30,10 @@ class AlertaEntity extends Equatable {
   final String estadoDisplay;
   final FormatoAlerta formatoAlerta;
   final String formatoDisplay;
+  final PrioridadAlerta prioridad;
+  final String prioridadDisplay;
+  final OrigenAlerta origen;
+  final String moduloOrigen;
   final String descripcion;
   final int? destinatarioId;
   final String? destinatarioNombre;
@@ -29,6 +49,10 @@ class AlertaEntity extends Equatable {
     required this.estadoDisplay,
     required this.formatoAlerta,
     required this.formatoDisplay,
+    this.prioridad = PrioridadAlerta.media,
+    this.prioridadDisplay = 'Media',
+    this.origen = OrigenAlerta.automatica,
+    this.moduloOrigen = '',
     required this.descripcion,
     this.destinatarioId,
     this.destinatarioNombre,
@@ -46,6 +70,14 @@ class AlertaEntity extends Equatable {
   /// Usado para decidir si el usuario actual puede marcarla como leída.
   bool esDe(int userId) => destinatarioId == userId;
 
+  /// True si esta alerta la generó el motor de reglas automáticas y no
+  /// una persona. La gran mayoría del sistema debería devolver true aquí;
+  /// false solo aplica a casos fortuitos creados manualmente por gestión.
+  bool get esAutomatica => origen == OrigenAlerta.automatica;
+
+  /// True si requiere atención urgente (prioridad alta y sin leer).
+  bool get esUrgente => prioridad == PrioridadAlerta.alta && !isLeida;
+
   // ── Inmutabilidad ───────────────────────────────────────────────────────
 
   AlertaEntity copyWith({
@@ -56,6 +88,10 @@ class AlertaEntity extends Equatable {
     String? estadoDisplay,
     FormatoAlerta? formatoAlerta,
     String? formatoDisplay,
+    PrioridadAlerta? prioridad,
+    String? prioridadDisplay,
+    OrigenAlerta? origen,
+    String? moduloOrigen,
     String? descripcion,
     int? destinatarioId,
     String? destinatarioNombre,
@@ -71,6 +107,10 @@ class AlertaEntity extends Equatable {
       estadoDisplay: estadoDisplay ?? this.estadoDisplay,
       formatoAlerta: formatoAlerta ?? this.formatoAlerta,
       formatoDisplay: formatoDisplay ?? this.formatoDisplay,
+      prioridad: prioridad ?? this.prioridad,
+      prioridadDisplay: prioridadDisplay ?? this.prioridadDisplay,
+      origen: origen ?? this.origen,
+      moduloOrigen: moduloOrigen ?? this.moduloOrigen,
       descripcion: descripcion ?? this.descripcion,
       destinatarioId: destinatarioId ?? this.destinatarioId,
       destinatarioNombre: destinatarioNombre ?? this.destinatarioNombre,
@@ -89,6 +129,10 @@ class AlertaEntity extends Equatable {
         estadoDisplay,
         formatoAlerta,
         formatoDisplay,
+        prioridad,
+        prioridadDisplay,
+        origen,
+        moduloOrigen,
         descripcion,
         destinatarioId,
         destinatarioNombre,

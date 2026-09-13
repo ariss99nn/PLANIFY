@@ -9,6 +9,7 @@ import '../../competencias/presentation/screens/competencias_gestion_screen.dart
 import '../../docentes/presentation/screens/docente_gestion_screen.dart';
 import '../../exportacion/presentation/screens/exportacion_gestion_screen.dart';
 import '../../ficha/presentation/screens/ficha_gestion_screen.dart';
+import '../../ficha/presentation/screens/mi_ficha_screen.dart';
 import '../../notificaciones/presentation/screens/notificaciones_gestion_screen.dart';
 import '../../planificacion/presentation/screens/planificacion_gestion_screen.dart';
 import '../../programa/presentation/screens/programa_gestion_screen.dart';
@@ -25,12 +26,17 @@ class DrawerItem {
 
 /// Construye las listas de screens e ítems de drawer según el rol.
 /// El índice de cada screen debe coincidir 1:1 con su DrawerItem.
+///
+/// El drawer NUNCA se oculta por rol: todos los roles ven su perfil,
+/// edición de perfil y logout ahí. Lo único que cambia por rol es QUÉ
+/// secciones aparecen en la lista — no si la barra existe.
 abstract class HomeRouter {
   static List<Widget> buildScreens({
     required String role,
     required int    userId,
     required bool   isManager,
     required bool   isStaff,
+    required bool   isEstudiante,
   }) {
     return [
       // 0 — Dashboard (todos)
@@ -55,12 +61,18 @@ abstract class HomeRouter {
 
       // Todos
       const ChatScreen(),
+
+      // Estudiante — se agrega AL FINAL a propósito: HomeBottomNav está
+      // fijo a los índices 0/1/2 (Inicio/Horarios/Asistente); insertar
+      // algo en medio los desalinearía. Mi Ficha solo se llega por drawer.
+      if (isEstudiante) const MiFichaScreen(),
     ];
   }
 
   static List<DrawerItem> buildDrawerItems({
     required bool isManager,
     required bool isStaff,
+    required bool isEstudiante,
   }) {
     return [
       const DrawerItem(label: 'Inicio',         icon: Icons.home_rounded),
@@ -86,6 +98,10 @@ abstract class HomeRouter {
       ],
 
       const DrawerItem(label: 'Asistente', icon: Icons.smart_toy_outlined),
+
+      if (isEstudiante) ...const [
+        DrawerItem(label: 'Mi Ficha', icon: Icons.badge_rounded),
+      ],
     ];
   }
 }

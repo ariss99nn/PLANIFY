@@ -1,17 +1,13 @@
 import 'dart:async';
 import '../../domain/entities/notificacion_entity.dart';
 import '../../domain/repositories/notificaciones_repository.dart';
-import '../datasources/ws_alertas_datasource.dart';
+import '../datasources/notificaciones_polling_datasource.dart';
 
 class NotificacionesRepositoryImpl implements NotificacionesRepository {
-  WsAlertasDataSource _datasource;
-  final String _baseWsUrl;
+  NotificacionesPollingDataSource _datasource;
 
-  NotificacionesRepositoryImpl({
-    required String token,
-    required String baseWsUrl,
-  })  : _baseWsUrl = baseWsUrl,
-        _datasource = WsAlertasDataSource(token: token, baseWsUrl: baseWsUrl);
+  NotificacionesRepositoryImpl({required String token})
+      : _datasource = NotificacionesPollingDataSource(token: token);
 
   @override
   Stream<NotificacionEntity> get mensajes =>
@@ -23,7 +19,7 @@ class NotificacionesRepositoryImpl implements NotificacionesRepository {
   @override
   void reconnect(String newToken) {
     _datasource.dispose();
-    _datasource = WsAlertasDataSource(token: newToken, baseWsUrl: _baseWsUrl);
+    _datasource = NotificacionesPollingDataSource(token: newToken);
     _datasource.connect();
   }
 

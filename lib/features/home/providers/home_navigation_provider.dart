@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
 /// Provider para manejar el estado de navegación del Home
-/// Controla el índice actual y la visibilidad del drawer
+/// Controla el índice actual y si la barra lateral (desktop) está colapsada
+/// a un modo compacto de solo iconos.
 class HomeNavigationProvider extends ChangeNotifier {
   int _currentIndex = 0;
-  bool _drawerVisible = true;
+  bool _sidebarCollapsed = false;
 
   int get currentIndex => _currentIndex;
-  bool get drawerVisible => _drawerVisible;
+  bool get sidebarCollapsed => _sidebarCollapsed;
 
   /// Cambiar el índice de la pantalla actual
   void setCurrentIndex(int index) {
@@ -17,32 +18,17 @@ class HomeNavigationProvider extends ChangeNotifier {
     }
   }
 
-  /// Alternar la visibilidad del drawer
-  void toggleDrawer() {
-    _drawerVisible = !_drawerVisible;
+  /// Alternar entre la barra lateral expandida (con etiquetas) y colapsada
+  /// (solo iconos). La barra siempre permanece visible en desktop.
+  void toggleSidebarCollapsed() {
+    _sidebarCollapsed = !_sidebarCollapsed;
     notifyListeners();
-  }
-
-  /// Mostrar el drawer
-  void showDrawer() {
-    if (!_drawerVisible) {
-      _drawerVisible = true;
-      notifyListeners();
-    }
-  }
-
-  /// Ocultar el drawer
-  void hideDrawer() {
-    if (_drawerVisible) {
-      _drawerVisible = false;
-      notifyListeners();
-    }
   }
 
   /// Resetear a valores por defecto
   void reset() {
     _currentIndex = 0;
-    _drawerVisible = true;
+    _sidebarCollapsed = false;
     notifyListeners();
   }
 }

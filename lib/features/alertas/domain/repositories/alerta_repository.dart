@@ -22,6 +22,7 @@ class AlertaPage {
 class AlertaFiltros {
   final String? tipo;
   final String? estado;
+  final int? prioridad;
   final bool soloNoLeidas;
   final int page;
   final int pageSize;
@@ -29,6 +30,7 @@ class AlertaFiltros {
   const AlertaFiltros({
     this.tipo,
     this.estado,
+    this.prioridad,
     this.soloNoLeidas = false,
     this.page = 1,
     this.pageSize = 20,
@@ -37,6 +39,7 @@ class AlertaFiltros {
   AlertaFiltros copyWith({
     String? tipo,
     String? estado,
+    int? prioridad,
     bool? soloNoLeidas,
     int? page,
     int? pageSize,
@@ -44,6 +47,7 @@ class AlertaFiltros {
     return AlertaFiltros(
       tipo: tipo ?? this.tipo,
       estado: estado ?? this.estado,
+      prioridad: prioridad ?? this.prioridad,
       soloNoLeidas: soloNoLeidas ?? this.soloNoLeidas,
       page: page ?? this.page,
       pageSize: pageSize ?? this.pageSize,

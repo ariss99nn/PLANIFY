@@ -7,6 +7,7 @@ import '../services/user_service.dart';
 import '../providers/user_provider.dart';
 import '../../../core/api/api_service.dart';
 import '../../../core/theme/theme.dart';
+import '../../auth/providers/auth_provider.dart';
 
 class UserRetrieveUpdateScreen extends StatefulWidget {
   final int userId;
@@ -19,11 +20,13 @@ class UserRetrieveUpdateScreen extends StatefulWidget {
 }
 
 class _UserRetrieveUpdateScreenState extends State<UserRetrieveUpdateScreen> {
-  final nombreCtrl   = TextEditingController();
-  final apellidoCtrl = TextEditingController();
-  final emailCtrl    = TextEditingController();
-  final _formKey     = GlobalKey<FormState>();
-  final _picker      = ImagePicker();
+  final nombreCtrl    = TextEditingController();
+  final apellidoCtrl  = TextEditingController();
+  final emailCtrl     = TextEditingController();
+  final telefonoCtrl  = TextEditingController();
+  final direccionCtrl = TextEditingController();
+  final _formKey      = GlobalKey<FormState>();
+  final _picker       = ImagePicker();
 
   bool loading          = true;
   bool updating         = false;
@@ -49,9 +52,11 @@ class _UserRetrieveUpdateScreenState extends State<UserRetrieveUpdateScreen> {
       if (!mounted) return;
 
       setState(() {
-        nombreCtrl.text   = user['nombre']    ?? '';
-        apellidoCtrl.text = user['apellido']  ?? '';
-        emailCtrl.text    = user['email']     ?? '';
+        nombreCtrl.text    = user['nombre']    ?? '';
+        apellidoCtrl.text  = user['apellido']  ?? '';
+        emailCtrl.text     = user['email']     ?? '';
+        telefonoCtrl.text  = user['telefono']  ?? '';
+        direccionCtrl.text = user['direccion'] ?? '';
         selectedRol       = user['rol']       ?? 'ESTUDIANTE';
         _isActive         = user['is_active'] as bool? ?? true;
         _imagenUrlActual  = ApiService.buildMediaUrl(user['imagen_url'] as String?);
@@ -156,10 +161,12 @@ class _UserRetrieveUpdateScreenState extends State<UserRetrieveUpdateScreen> {
       final result = await UserService.updateUser(
         id: widget.userId,
         data: {
-          'nombre':   nombreCtrl.text.trim(),
-          'apellido': apellidoCtrl.text.trim(),
-          'email':    emailCtrl.text.trim().toLowerCase(),
-          'rol':      selectedRol,
+          'nombre':    nombreCtrl.text.trim(),
+          'apellido':  apellidoCtrl.text.trim(),
+          'email':     emailCtrl.text.trim().toLowerCase(),
+          'rol':       selectedRol,
+          'telefono':  telefonoCtrl.text.trim(),
+          'direccion': direccionCtrl.text.trim(),
         },
         imagen:         _imagenXFile,
         eliminarImagen: _imagenEliminada,
@@ -301,11 +308,126 @@ class _UserRetrieveUpdateScreenState extends State<UserRetrieveUpdateScreen> {
     }
   }
 
+  // ── Eliminar definitivamente ────────────────────────────────────────────
+  // Doble confirmación: 1) advertencia explícita de que es irreversible,
+  // 2) escribir el email exacto del usuario (mismo patrón que usan
+  // GitHub/GitLab para acciones destructivas) -- el backend vuelve a
+  // validar ambas cosas, esto solo evita un viaje al servidor en vano.
+
+  Future<void> _eliminarUsuario() async {
+    final advertido = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded,
+            color: Colors.red, size: 40),
+        title: const Text('Eliminar usuario definitivamente'),
+        content: const Text(
+          'Esta acción es IRREVERSIBLE. Se eliminará permanentemente al '
+          'usuario y no podrá recuperarse (a diferencia de desactivar).\n\n'
+          '¿Deseas continuar?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Continuar',
+                style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+    if (advertido != true || !mounted) return;
+
+    final emailObjetivo = emailCtrl.text.trim();
+    final confirmado = await _pedirConfirmacionPorEmail(emailObjetivo);
+    if (confirmado != true || !mounted) return;
+
+    setState(() => updating = true);
+    try {
+      await UserService.eliminarUsuario(widget.userId, confirmarEmail: emailObjetivo);
+      if (!mounted) return;
+      context.read<UserProvider>().fetchUsers();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Usuario eliminado definitivamente'),
+          backgroundColor: AppTheme.primary,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => updating = false);
+    }
+  }
+
+  /// Segunda confirmación: el admin debe escribir el email exacto del
+  /// usuario a eliminar. El botón queda deshabilitado hasta que coincida.
+  Future<bool?> _pedirConfirmacionPorEmail(String emailObjetivo) {
+    final ctrl = TextEditingController();
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final coincide =
+              ctrl.text.trim().toLowerCase() == emailObjetivo.toLowerCase();
+          return AlertDialog(
+            icon: const Icon(Icons.delete_forever, color: Colors.red, size: 40),
+            title: const Text('Confirma escribiendo el email'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Para confirmar, escribe exactamente:\n$emailObjetivo'),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: ctrl,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Email del usuario',
+                  ),
+                  onChanged: (_) => setDialogState(() {}),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancelar'),
+              ),
+              TextButton(
+                onPressed: coincide
+                    ? () => Navigator.pop(context, true)
+                    : null,
+                child: const Text('Eliminar definitivamente',
+                    style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   void dispose() {
     nombreCtrl.dispose();
     apellidoCtrl.dispose();
     emailCtrl.dispose();
+    telefonoCtrl.dispose();
+    direccionCtrl.dispose();
     super.dispose();
   }
 
@@ -313,6 +435,14 @@ class _UserRetrieveUpdateScreenState extends State<UserRetrieveUpdateScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final currentUser = context.watch<AuthProvider>().user;
+    // "Eliminar" solo para admin/coordinación gestionando a OTRO usuario --
+    // el backend ya lo exige (CanManageUser bloquea auto-eliminación), esto
+    // solo evita mostrar un botón que de todas formas sería rechazado.
+    final puedeEliminar = currentUser != null &&
+        currentUser.puedeGestionarUsuarios &&
+        currentUser.id != widget.userId;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Editar Usuario'),
@@ -330,6 +460,12 @@ class _UserRetrieveUpdateScreenState extends State<UserRetrieveUpdateScreen> {
               icon: const Icon(Icons.person_off_outlined),
               onPressed: updating ? null : _deactivateUser,
               tooltip: 'Desactivar usuario',
+            ),
+          if (puedeEliminar)
+            IconButton(
+              icon: const Icon(Icons.delete_forever),
+              onPressed: updating ? null : _eliminarUsuario,
+              tooltip: 'Eliminar usuario definitivamente',
             ),
         ],
       ),
@@ -473,6 +609,27 @@ class _UserRetrieveUpdateScreenState extends State<UserRetrieveUpdateScreen> {
                         if (!v.contains('@')) return 'Email inválido';
                         return null;
                       },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── Teléfono (opcional) ────────────────────────────
+                    TextFormField(
+                      controller: telefonoCtrl,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Teléfono (opcional)',
+                        prefixIcon: Icon(Icons.phone),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── Dirección (opcional) ───────────────────────────
+                    TextFormField(
+                      controller: direccionCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Dirección (opcional)',
+                        prefixIcon: Icon(Icons.home_outlined),
+                      ),
                     ),
                     const SizedBox(height: 16),
 

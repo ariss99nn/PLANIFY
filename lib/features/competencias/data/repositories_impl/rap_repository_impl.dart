@@ -10,7 +10,7 @@ class RapRepositoryImpl implements RapRepository {
       : _datasource = datasource ?? const CompetenciaRemoteDatasource();
 
   @override
-  Future<PaginatedResponse<RapItem>> list({
+  Future<PaginatedResponse<RapModel>> list({
     String? search,
     int?    competencia,
     int     page     = 1,
@@ -24,14 +24,14 @@ class RapRepositoryImpl implements RapRepository {
       );
 
   @override
-  Future<RapItem> get(int id) => _datasource.getRap(id);
+  Future<RapModel> get(int id) => _datasource.getRap(id);
 
   @override
-  Future<RapItem> create(Map<String, dynamic> payload) =>
+  Future<RapModel> create(Map<String, dynamic> payload) =>
       _datasource.createRap(payload);
 
   @override
-  Future<RapItem> update(int id, Map<String, dynamic> payload) =>
+  Future<RapModel> update(int id, Map<String, dynamic> payload) =>
       _datasource.updateRap(id, payload);
 
   @override

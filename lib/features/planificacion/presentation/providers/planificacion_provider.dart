@@ -18,7 +18,7 @@ class PlanificacionProvider extends ChangeNotifier {
   final ActualizarFechasPlanUseCase _actualizarFechas;
   final CambiarEstadoPlanUseCase  _cambiarEstadoUC;
   final GenerarHorarioUseCase     _generarHorario;
-  final AutoGenerarPlanUseCase    _autoGenerarPlan;
+  final RegenerarHorarioUseCase   _regenerarHorario;
   final CargarItemsUseCase        _cargarItems;
   final CrearItemUseCase          _crearItem;
   final ActualizarItemUseCase     _actualizarItem;
@@ -34,7 +34,7 @@ class PlanificacionProvider extends ChangeNotifier {
       ActualizarFechasPlanUseCase(r),
       CambiarEstadoPlanUseCase(r),
       GenerarHorarioUseCase(r),
-      AutoGenerarPlanUseCase(r),
+      RegenerarHorarioUseCase(r),
       CargarItemsUseCase(r),
       CrearItemUseCase(r),
       ActualizarItemUseCase(r),
@@ -50,7 +50,7 @@ class PlanificacionProvider extends ChangeNotifier {
     this._actualizarFechas,
     this._cambiarEstadoUC,
     this._generarHorario,
-    this._autoGenerarPlan,
+    this._regenerarHorario,
     this._cargarItems,
     this._crearItem,
     this._actualizarItem,
@@ -246,31 +246,18 @@ class PlanificacionProvider extends ChangeNotifier {
     }
   }
 
-  // ── Auto-generación ───────────────────────────────────────────────────────
-  ReporteAutoGeneracion? _ultimoReporte;
-  ReporteAutoGeneracion? get ultimoReporte => _ultimoReporte;
-
-  Future<ResultadoAutoGeneracion?> autoGenerarPlan({
-    required int      fichaId,
-    required int      trimestre,
-    DateTime?         fechaInicio,
-    DateTime?         fechaFin,
-  }) async {
+  // MODIFICACIÓN (bhorario/planificación): antes, si ya existían bloques
+  // para la ficha, `generarHorario()` fallaba y no había ninguna acción
+  // que el usuario pudiera tomar desde la app -- el mensaje de error del
+  // backend literalmente pedía un endpoint que no existía.
+  Future<ResultadoGenerarHorario?> regenerarHorario() async {
+    if (_selectedPlan == null) return null;
     _isSubmitting = true;
     _error        = null;
     notifyListeners();
 
     try {
-      final resultado = await _autoGenerarPlan(
-        fichaId:     fichaId,
-        trimestre:   trimestre,
-        fechaInicio: fechaInicio,
-        fechaFin:    fechaFin,
-      );
-      _selectedPlan  = resultado.plan;
-      _ultimoReporte = resultado.reporte;
-      _planes        = [resultado.plan, ..._planes];
-      return resultado;
+      return await _regenerarHorario(_selectedPlan!);
     } catch (e) {
       _error = _friendlyError(e);
       return null;
@@ -436,7 +423,6 @@ class PlanificacionProvider extends ChangeNotifier {
     _planesCount      = 0;
     _hasMorePlanes    = false;
     _selectedPlan     = null;
-    _ultimoReporte    = null;
     _items            = [];
     _bloques          = [];
     _error            = null;

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../competencia_theme.dart';
-import '../../data/models/rap_model.dart';
+import '../../domain/entities/rap_entity.dart';
 
 class RapCard extends StatelessWidget {
-  final RapItem   item;
+  final RapEntity   item;
   final VoidCallback? onTap;
 
   const RapCard({super.key, required this.item, this.onTap});

@@ -44,7 +44,7 @@ class _EquipamientoDetailViewState extends State<EquipamientoDetailView> {
           child: Container(height: 1, color: AppTheme.border),
         ),
         actions: [
-          if (canWrite && provider.selected != null)
+          if (canWrite && provider.selected != null) ...[
             IconButton(
               icon: const Icon(Icons.edit_outlined),
               tooltip: 'Editar',
@@ -53,6 +53,12 @@ class _EquipamientoDetailViewState extends State<EquipamientoDetailView> {
                 MaterialPageRoute(builder: (_) => EquipamientoFormView(equipamiento: provider.selected)),
               ).then((_) => context.read<EquipamientoProvider>().fetchEquipamiento(widget.equipamientoId)),
             ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              tooltip: 'Eliminar definitivamente',
+              onPressed: () => _eliminar(context, provider.selected!),
+            ),
+          ],
         ],
       ),
       body: switch (provider.detailStatus) {
@@ -65,6 +71,32 @@ class _EquipamientoDetailViewState extends State<EquipamientoDetailView> {
         EquipamientoStatus.success => _EquipamientoDetailBody(equip: provider.selected!),
       },
     );
+  }
+
+  Future<void> _eliminar(BuildContext context, EquipamientoDetalleEntity equip) async {
+    final enUso = equip.totalAulas > 0;
+    final confirmado = await confirmarEliminacionDefinitiva(
+      context,
+      entidad: 'el equipo "${equip.nombre}"',
+      valorEsperado: equip.nombre,
+      etiquetaCampo: 'el nombre exacto (${equip.nombre})',
+      notaExtra: enUso
+          ? 'Este equipo está asignado en ${equip.totalAulas} aula(s): al '
+              'eliminarlo se quitará automáticamente de esas relaciones.'
+          : null,
+    );
+    if (!confirmado || !context.mounted) return;
+
+    final provider = context.read<EquipamientoProvider>();
+    final ok = await provider.eliminarEquipamiento(equip.id, confirmarNombre: equip.nombre);
+    if (!context.mounted) return;
+
+    if (ok) {
+      CyberSnackbar.success(context, 'Equipo eliminado definitivamente.');
+      Navigator.pop(context);
+    } else {
+      CyberSnackbar.error(context, provider.deleteError ?? 'No se pudo eliminar el equipo.');
+    }
   }
 }
 
@@ -82,10 +114,15 @@ class _EquipamientoDetailBody extends StatelessWidget {
           if (equip.imagenUrl != null) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.network(
-                ApiService.buildMediaUrl(equip.imagenUrl)!,
-                height: 180, width: double.infinity, fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              child: Container(
+                height: 240,
+                width: double.infinity,
+                color: AppTheme.surfaceLight,
+                child: Image.network(
+                  ApiService.buildMediaUrl(equip.imagenUrl)!,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -102,14 +139,14 @@ class _EquipamientoDetailBody extends StatelessWidget {
           const SizedBox(height: 20),
           Divider(color: AppTheme.border),
           const SizedBox(height: 12),
-          CyberDetailGrid(
+          CyberInfoList(
             items: [
-              CyberDetailGridItem(icon: Icons.inventory_2_outlined, label: 'Cantidad', value: '${equip.cantidad} unidades'),
-              CyberDetailGridItem(icon: Icons.flag_outlined, label: 'Estado', value: equip.estadoDisplay),
+              CyberInfoListItem(icon: Icons.inventory_2_outlined, label: 'Cantidad', value: '${equip.cantidad} unidades'),
+              CyberInfoListItem(icon: Icons.flag_outlined, label: 'Estado', value: equip.estadoDisplay),
               if (equip.numeroSerie != null)
-                CyberDetailGridItem(icon: Icons.qr_code_outlined, label: 'N.º de serie', value: equip.numeroSerie!),
+                CyberInfoListItem(icon: Icons.qr_code_outlined, label: 'N.º de serie', value: equip.numeroSerie!),
               if (equip.fechaAdquisicion != null)
-                CyberDetailGridItem(icon: Icons.calendar_today_outlined, label: 'Adquisición', value: equip.fechaAdquisicion!),
+                CyberInfoListItem(icon: Icons.calendar_today_outlined, label: 'Adquisición', value: equip.fechaAdquisicion!),
             ],
           ),
           const SizedBox(height: 20),

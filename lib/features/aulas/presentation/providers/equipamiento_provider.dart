@@ -10,6 +10,7 @@ import '../../domain/usecases/equipamiento/listar_equipamientos_usecase.dart';
 import '../../domain/usecases/equipamiento/obtener_equipamiento_usecase.dart';
 import '../../domain/usecases/equipamiento/crear_equipamiento_usecase.dart';
 import '../../domain/usecases/equipamiento/actualizar_equipamiento_usecase.dart';
+import '../../domain/usecases/equipamiento/eliminar_equipamiento_usecase.dart';
 
 enum EquipamientoStatus { idle, loading, success, error }
 
@@ -18,6 +19,7 @@ class EquipamientoProvider extends ChangeNotifier {
   late final ObtenerEquipamientoUseCase    _obtenerEquipamiento;
   late final CrearEquipamientoUseCase      _crearEquipamiento;
   late final ActualizarEquipamientoUseCase _actualizarEquipamiento;
+  late final EliminarEquipamientoUseCase   _eliminarEquipamiento;
 
   EquipamientoProvider({EquipamientoRepository? repository}) {
     final repo              = repository ?? EquipamientoRepositoryImpl();
@@ -25,6 +27,7 @@ class EquipamientoProvider extends ChangeNotifier {
     _obtenerEquipamiento    = ObtenerEquipamientoUseCase(repo);
     _crearEquipamiento      = CrearEquipamientoUseCase(repo);
     _actualizarEquipamiento = ActualizarEquipamientoUseCase(repo);
+    _eliminarEquipamiento   = EliminarEquipamientoUseCase(repo);
   }
 
   List<EquipamientoResumenEntity> equipamientos = [];
@@ -134,6 +137,27 @@ class EquipamientoProvider extends ChangeNotifier {
     } catch (e) {
       formStatus = EquipamientoStatus.error;
       formError  = _friendlyError(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  EquipamientoStatus deleteStatus = EquipamientoStatus.idle;
+  String? deleteError;
+
+  Future<bool> eliminarEquipamiento(int id, {required String confirmarNombre}) async {
+    deleteStatus = EquipamientoStatus.loading;
+    deleteError  = null;
+    notifyListeners();
+    try {
+      await _eliminarEquipamiento(id, confirmarNombre: confirmarNombre);
+      deleteStatus = EquipamientoStatus.success;
+      await fetchEquipamientos();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      deleteStatus = EquipamientoStatus.error;
+      deleteError  = _friendlyError(e);
       notifyListeners();
       return false;
     }

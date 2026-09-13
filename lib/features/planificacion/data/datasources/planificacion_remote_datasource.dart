@@ -97,24 +97,16 @@ class PlanificacionRemoteDatasource {
     return ResultadoGenerarHorarioModel.fromJson(data);
   }
 
-  Future<ResultadoAutoGeneracionModel> autoGenerarPlan({
-    required int      fichaId,
-    required int      trimestre,
-    DateTime?         fechaInicio,
-    DateTime?         fechaFin,
-  }) async {
+  // MODIFICACIÓN (bhorario/planificación): antes no existía forma de
+  // regenerar un horario ya creado — el backend lo pedía en el mensaje de
+  // error pero el endpoint no existía. Ahora sí.
+  Future<ResultadoGenerarHorarioModel> regenerarHorario(int planId) async {
     final token = await _token();
     final data  = await ApiService.post(
-      '/planes/auto-generar/',
+      '/planes/$planId/regenerar-horario/',
       token: token,
-      data: {
-        'ficha':     fichaId,
-        'trimestre': trimestre,
-        if (fechaInicio != null) 'fecha_inicio': _fmt(fechaInicio),
-        if (fechaFin    != null) 'fecha_fin':    _fmt(fechaFin),
-      },
     ) as Map<String, dynamic>;
-    return ResultadoAutoGeneracionModel.fromJson(data);
+    return ResultadoGenerarHorarioModel.fromJson(data);
   }
 
   // ── Items ──────────────────────────────────────────────────────────────────

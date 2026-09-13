@@ -25,9 +25,13 @@ class AnaliticaGestionScreen extends StatelessWidget {
         final repo       = AnaliticaRepositoryImpl(ds);
         final dashboard  = GetDashboardUseCase(repo);
         final snapshots  = GetSnapshotsUseCase(repo);
+        final analisisIA = GetAnalisisIAUseCase(repo);
+        final analisisFiltrado = GetAnalisisFiltradoUseCase(repo);
         return AnaliticaProvider(
-          getDashboard: dashboard,
-          getSnapshots: snapshots,
+          getDashboard:  dashboard,
+          getSnapshots:  snapshots,
+          getAnalisisIA: analisisIA,
+          getAnalisisFiltrado: analisisFiltrado,
         );
       },
       child: const _AnaliticaGestionView(),
@@ -100,6 +104,7 @@ class _AnaliticaGestionViewState extends State<_AnaliticaGestionView>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: const CyberHomeBackButton(),
         title: const Text(
           'ANALÍTICA',
           style: TextStyle(letterSpacing: 2.0, fontWeight: FontWeight.w700),
@@ -155,7 +160,12 @@ class _DashboardViewState extends State<_DashboardView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AnaliticaProvider>().cargarDashboard();
+      final provider = context.read<AnaliticaProvider>();
+      provider.cargarDashboard();
+      // MODIFICACIÓN (Módulo 6 - Analítica): se necesita el historial para
+      // graficar evolución/crecimiento en el resumen, no solo en la
+      // pestaña Historial.
+      provider.cargarSnapshots(limite: 14);
     });
   }
 
@@ -184,9 +194,12 @@ class _DashboardViewState extends State<_DashboardView>
     if (provider.dashboard == null) return const SizedBox.shrink();
 
     return RefreshIndicator(
-      onRefresh: () => context.read<AnaliticaProvider>().cargarDashboard(),
+      onRefresh: () async {
+        await context.read<AnaliticaProvider>().cargarDashboard();
+        await context.read<AnaliticaProvider>().cargarSnapshots(limite: 14);
+      },
       color: AppTheme.primary,
-      child: _DashboardContent(data: provider.dashboard!),
+      child: _DashboardContent(data: provider.dashboard!, historial: provider.snapshots),
     );
   }
 }
@@ -197,7 +210,8 @@ class _DashboardViewState extends State<_DashboardView>
 
 class _DashboardContent extends StatelessWidget {
   final DashboardEntity data;
-  const _DashboardContent({required this.data});
+  final List<AnaliticaSnapshotEntity> historial;
+  const _DashboardContent({required this.data, this.historial = const []});
 
   @override
   Widget build(BuildContext context) {
@@ -276,12 +290,462 @@ class _DashboardContent extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
+        AnalisisIASection(),
+        const SizedBox(height: 20),
+        _GraficasSection(data: data, historial: historial),
+        const SizedBox(height: 20),
+        const _BusquedaFiltradaSection(),
+        const SizedBox(height: 20),
         _AlertasCriticasSection(alertas: data.alertasCriticas),
         const SizedBox(height: 20),
         _ProgramasSection(programas: data.breakdownProgramas),
         const SizedBox(height: 32),
       ],
     );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Gráficas — Módulo 6: barras/comparativo, pastel, línea/área de evolución
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _GraficasSection extends StatelessWidget {
+  final DashboardEntity data;
+  final List<AnaliticaSnapshotEntity> historial;
+  const _GraficasSection({required this.data, required this.historial});
+
+  @override
+  Widget build(BuildContext context) {
+    // El historial viene más-reciente-primero (mismo orden que
+    // /snapshots/); se invierte para graficar en orden cronológico.
+    final cronologico = historial.reversed.toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionHeader('GRÁFICAS', icon: Icons.bar_chart_rounded),
+        const SizedBox(height: 10),
+        CyberCard(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Comparativo institucional',
+                    style: TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                CyberBarChart(
+                  groups: [
+                    BarGroup(label: 'Fichas', values: [
+                      BarValue(label: 'Lectiva', value: data.fichasLectiva.toDouble(), color: AppTheme.primary),
+                      BarValue(label: 'Productiva', value: data.fichasProductiva.toDouble(), color: AppTheme.accent),
+                    ]),
+                    BarGroup(label: 'Planes', values: [
+                      BarValue(label: 'Aprobados', value: data.planesAprobados.toDouble(), color: AppTheme.primary),
+                      BarValue(label: 'Pendientes', value: data.planesPendientes.toDouble(), color: AppTheme.accent),
+                    ]),
+                    BarGroup(label: 'Docentes', values: [
+                      BarValue(label: 'Activos', value: data.docentesActivos.toDouble(), color: AppTheme.primary),
+                      BarValue(label: 'Sobrecargados', value: data.docentesSobrecargados.toDouble(), color: AppTheme.accent),
+                    ]),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        CyberCard(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Estado de aulas',
+                    style: TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                CyberPieChart(
+                  slices: [
+                    PieSlice(label: 'Activas', value: data.aulasActivas.toDouble(), color: AppTheme.primary),
+                    PieSlice(label: 'Mantenimiento', value: data.aulasMantenimiento.toDouble(), color: Colors.orangeAccent),
+                    PieSlice(label: 'Inactivas', value: data.aulasInactivas.toDouble(), color: AppTheme.textSecondary),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (cronologico.length >= 2) ...[
+          const SizedBox(height: 12),
+          CyberCard(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Evolución (últimos snapshots)',
+                      style: TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 12),
+                  CyberLineChart(
+                    xLabels: [
+                      for (final s in cronologico) '${s.fecha.day}/${s.fecha.month}',
+                    ],
+                    series: [
+                      LineSeries(
+                        label: 'Estudiantes activos',
+                        color: AppTheme.primary,
+                        filled: true,
+                        values: [for (final s in cronologico) s.estudiantesActivos.toDouble()],
+                      ),
+                      LineSeries(
+                        label: 'Docentes sobrecargados',
+                        color: Colors.orangeAccent,
+                        values: [for (final s in cronologico) s.docentesSobrecargados.toDouble()],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Análisis con IA — Módulo 6: "Grok" (Groq/Llama) generando análisis escrito
+// automático a partir de tendencias reales, directo en el dashboard.
+// ─────────────────────────────────────────────────────────────────────────────
+
+class AnalisisIASection extends StatefulWidget {
+  const AnalisisIASection({super.key});
+
+  @override
+  State<AnalisisIASection> createState() => _AnalisisIASectionState();
+}
+
+class _AnalisisIASectionState extends State<AnalisisIASection> {
+  bool _solicitado = false;
+
+  void _solicitar(BuildContext context) {
+    setState(() => _solicitado = true);
+    context.read<AnaliticaProvider>().cargarAnalisisIA();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AnaliticaProvider>();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionHeader('ANÁLISIS CON IA', icon: Icons.psychology_alt_rounded),
+        const SizedBox(height: 10),
+        CyberCard(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: _buildBody(context, provider),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBody(BuildContext context, AnaliticaProvider provider) {
+    if (!_solicitado) {
+      return Row(
+        children: [
+          const Icon(Icons.auto_awesome_rounded, color: AppTheme.accent, size: 20),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text(
+              'Genera un análisis narrativo con IA a partir del histórico real '
+              'de snapshots (tendencias, tasas de variación y posibles anomalías).',
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+            ),
+          ),
+          const SizedBox(width: 10),
+          CyberButton(
+            label: 'Generar',
+            onPressed: () => _solicitar(context),
+            fullWidth: false,
+          ),
+        ],
+      );
+    }
+
+    if (provider.analisisIALoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 18, height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.accent),
+            ),
+            SizedBox(width: 12),
+            Text('Analizando tendencias con IA…',
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+          ],
+        ),
+      );
+    }
+
+    if (provider.analisisIAError != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(provider.analisisIAError!,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => context.read<AnaliticaProvider>().cargarAnalisisIA(),
+            child: const Text('Reintentar'),
+          ),
+        ],
+      );
+    }
+
+    if (provider.analisisIASinDatos || provider.analisisIA == null) {
+      return const Text(
+        'No hay snapshots suficientes todavía para generar un análisis.',
+        style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+      );
+    }
+
+    final analisis = provider.analisisIA!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (analisis.mejoras.isNotEmpty) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: analisis.mejoras
+                .map((m) => _AnalisisChip(
+                      etiqueta: m.etiqueta,
+                      valor: m.valorActual,
+                      icon: Icons.trending_up_rounded,
+                      color: AppTheme.primary,
+                    ))
+                .toList(),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (analisis.anomalias.isNotEmpty) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: analisis.anomalias
+                .map((a) => _AnalisisChip(
+                      etiqueta: a.etiqueta,
+                      valor: a.valorActual,
+                      icon: Icons.warning_amber_rounded,
+                      color: Colors.orangeAccent,
+                    ))
+                .toList(),
+          ),
+          const SizedBox(height: 12),
+        ],
+        SelectableText(
+          analisis.analisis,
+          style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13, height: 1.5),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Basado en ${analisis.snapshotsAnalizados} snapshot(s) · '
+          'último: ${_fmtDate(analisis.fechaSnapshot)}',
+          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10),
+        ),
+      ],
+    );
+  }
+}
+
+class _AnalisisChip extends StatelessWidget {
+  final String etiqueta;
+  final num valor;
+  final IconData icon;
+  final Color color;
+
+  const _AnalisisChip({
+    required this.etiqueta,
+    required this.valor,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withOpacity(0.5)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 5),
+          Text('$etiqueta: $valor', style: TextStyle(color: color, fontSize: 11)),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Búsqueda filtrada — Módulo 6: "permitir análisis por ficha/docente/ambientes"
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum _TipoBusqueda { ficha, docente, aula }
+
+class _BusquedaFiltradaSection extends StatefulWidget {
+  const _BusquedaFiltradaSection();
+
+  @override
+  State<_BusquedaFiltradaSection> createState() => _BusquedaFiltradaSectionState();
+}
+
+class _BusquedaFiltradaSectionState extends State<_BusquedaFiltradaSection> {
+  _TipoBusqueda _tipo = _TipoBusqueda.ficha;
+  final _idCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _idCtrl.dispose();
+    super.dispose();
+  }
+
+  void _buscar() {
+    final id = int.tryParse(_idCtrl.text.trim());
+    if (id == null) return;
+    final provider = context.read<AnaliticaProvider>();
+    switch (_tipo) {
+      case _TipoBusqueda.ficha:
+        provider.buscarAnalisisFiltrado(fichaId: id);
+        break;
+      case _TipoBusqueda.docente:
+        provider.buscarAnalisisFiltrado(docenteId: id);
+        break;
+      case _TipoBusqueda.aula:
+        provider.buscarAnalisisFiltrado(aulaId: id);
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AnaliticaProvider>();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionHeader('ANÁLISIS POR FICHA / DOCENTE / AMBIENTE', icon: Icons.insights_rounded),
+        const SizedBox(height: 10),
+        CyberCard(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: SegmentedButton<_TipoBusqueda>(
+                        segments: const [
+                          ButtonSegment(value: _TipoBusqueda.ficha, label: Text('Ficha')),
+                          ButtonSegment(value: _TipoBusqueda.docente, label: Text('Docente')),
+                          ButtonSegment(value: _TipoBusqueda.aula, label: Text('Aula')),
+                        ],
+                        selected: {_tipo},
+                        onSelectionChanged: (s) => setState(() => _tipo = s.first),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _idCtrl,
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(color: AppTheme.textPrimary),
+                        decoration: const InputDecoration(
+                          hintText: 'ID',
+                          hintStyle: TextStyle(color: AppTheme.textSecondary),
+                          isDense: true,
+                        ),
+                        onSubmitted: (_) => _buscar(),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    CyberButton(label: 'Analizar', onPressed: _buscar, fullWidth: false),
+                  ],
+                ),
+                if (provider.analisisFiltradoLoading) ...[
+                  const SizedBox(height: 14),
+                  const Center(
+                    child: SizedBox(
+                      width: 18, height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primary),
+                    ),
+                  ),
+                ],
+                if (provider.analisisFiltradoError != null) ...[
+                  const SizedBox(height: 12),
+                  Text(provider.analisisFiltradoError!,
+                      style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                ],
+                if (provider.analisisFiltrado != null) ...[
+                  const SizedBox(height: 14),
+                  const Divider(color: AppTheme.border, height: 1),
+                  const SizedBox(height: 14),
+                  ...provider.analisisFiltrado!.entries.map(
+                    (e) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(_etiquetaCampo(e.key),
+                              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                          Text('${e.value}',
+                              style: const TextStyle(
+                                  color: AppTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _etiquetaCampo(String campo) {
+    // snake_case -> Texto legible, sin mantener un mapa exhaustivo a mano
+    // (los campos varían según tipo=ficha/docente/aula).
+    return campo
+        .split('_')
+        .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+        .join(' ');
   }
 }
 
@@ -515,6 +979,40 @@ class _ProgramasSection extends StatelessWidget {
       children: [
         const _SectionHeader('Por Programa', icon: Icons.stacked_bar_chart_rounded),
         const SizedBox(height: 10),
+        if (programas.length >= 2) ...[
+          CyberCard(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Avance curricular por programa',
+                      style: TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 12),
+                  CyberBarChart(
+                    formatValue: (v) => '${v.toStringAsFixed(0)}%',
+                    groups: [
+                      for (final p in programas.take(6))
+                        BarGroup(label: p.programaNombre, values: [
+                          BarValue(
+                            label: 'Avance',
+                            value: p.avanceCurricularPct,
+                            color: p.avanceCurricularPct >= 70
+                                ? AppTheme.primary
+                                : (p.avanceCurricularPct >= 40 ? Colors.orangeAccent : Colors.redAccent),
+                          ),
+                        ]),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (programas.isEmpty)
           Container(
             padding: const EdgeInsets.all(14),
@@ -656,6 +1154,10 @@ class _SnapshotListViewState extends State<_SnapshotListView>
   @override
   bool get wantKeepAlive => true;
 
+  // MODIFICACIÓN (Módulo 6 - Analítica): "permitir análisis por fechas".
+  DateTime? _fechaDesde;
+  DateTime? _fechaHasta;
+
   @override
   void initState() {
     super.initState();
@@ -664,18 +1166,90 @@ class _SnapshotListViewState extends State<_SnapshotListView>
     });
   }
 
+  void _recargar() {
+    context.read<AnaliticaProvider>().cargarSnapshots(
+          fechaDesde: _fechaDesde,
+          fechaHasta: _fechaHasta,
+        );
+  }
+
+  Future<void> _elegirFecha({required bool esDesde}) async {
+    final ahora = DateTime.now();
+    final elegida = await showDatePicker(
+      context: context,
+      initialDate: (esDesde ? _fechaDesde : _fechaHasta) ?? ahora,
+      firstDate: DateTime(ahora.year - 3),
+      lastDate: ahora,
+    );
+    if (elegida == null) return;
+    setState(() {
+      if (esDesde) {
+        _fechaDesde = elegida;
+      } else {
+        _fechaHasta = elegida;
+      }
+    });
+    _recargar();
+  }
+
+  void _limpiarFechas() {
+    setState(() {
+      _fechaDesde = null;
+      _fechaHasta = null;
+    });
+    _recargar();
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final provider = context.watch<AnaliticaProvider>();
 
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: _FechaChip(
+                  label: 'Desde',
+                  fecha: _fechaDesde,
+                  onTap: () => _elegirFecha(esDesde: true),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _FechaChip(
+                  label: 'Hasta',
+                  fecha: _fechaHasta,
+                  onTap: () => _elegirFecha(esDesde: false),
+                ),
+              ),
+              if (_fechaDesde != null || _fechaHasta != null) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 18, color: AppTheme.textSecondary),
+                  onPressed: _limpiarFechas,
+                  tooltip: 'Quitar filtro de fechas',
+                ),
+              ],
+            ],
+          ),
+        ),
+        Expanded(child: _buildLista(provider)),
+      ],
+    );
+  }
+
+  Widget _buildLista(AnaliticaProvider provider) {
     if (provider.snapshotsLoading) {
       return const CyberLoadingView();
     }
     if (provider.snapshotsError != null) {
       return CyberErrorView(
         message: provider.snapshotsError!,
-        onRetry: () => context.read<AnaliticaProvider>().cargarSnapshots(),
+        onRetry: _recargar,
       );
     }
     if (provider.snapshots.isEmpty) {
@@ -686,13 +1260,50 @@ class _SnapshotListViewState extends State<_SnapshotListView>
       );
     }
     return RefreshIndicator(
-      onRefresh: () => context.read<AnaliticaProvider>().cargarSnapshots(),
+      onRefresh: () async => _recargar(),
       color: AppTheme.primary,
       child: ListView.separated(
         padding:          const EdgeInsets.all(16),
         itemCount:        provider.snapshots.length,
         separatorBuilder: (_, __) => const SizedBox(height: 8),
         itemBuilder:      (_, i)  => _SnapshotCard(snapshot: provider.snapshots[i]),
+      ),
+    );
+  }
+}
+
+class _FechaChip extends StatelessWidget {
+  final String label;
+  final DateTime? fecha;
+  final VoidCallback onTap;
+  const _FechaChip({required this.label, required this.fecha, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppTheme.border),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.calendar_today_rounded, size: 14, color: AppTheme.textSecondary),
+            const SizedBox(width: 8),
+            Text(
+              fecha == null ? label : '${fecha!.day}/${fecha!.month}/${fecha!.year}',
+              style: TextStyle(
+                color: fecha == null ? AppTheme.textSecondary : AppTheme.textPrimary,
+                fontSize: 12,
+                fontWeight: fecha == null ? FontWeight.normal : FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

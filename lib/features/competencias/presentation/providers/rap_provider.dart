@@ -1,18 +1,29 @@
 import 'package:flutter/foundation.dart';
 
-import '../../data/models/rap_model.dart';
+import '../../domain/entities/rap_entity.dart';
 import '../../data/repositories_impl/rap_repository_impl.dart';
 import '../../domain/repositories/rap_repository.dart';
+import '../../domain/usecases/competencia_usecases.dart';
 import '../../../../core/models/paginated_response.dart';
 import '../../../../core/api/api_service.dart';
 
 class RapProvider extends ChangeNotifier {
-  RapProvider({RapRepository? repo})
-      : _repo = repo ?? const RapRepositoryImpl();
+  late final ListRapsUseCase _list;
+  late final GetRapUseCase _get;
+  late final CreateRapUseCase _create;
+  late final UpdateRapUseCase _update;
+  late final DeleteRapUseCase _delete;
 
-  final RapRepository _repo;
+  RapProvider({RapRepository? repo}) {
+    final repository = repo ?? const RapRepositoryImpl();
+    _list = ListRapsUseCase(repository);
+    _get = GetRapUseCase(repository);
+    _create = CreateRapUseCase(repository);
+    _update = UpdateRapUseCase(repository);
+    _delete = DeleteRapUseCase(repository);
+  }
 
-  List<RapItem> _items     = [];
+  List<RapEntity> _items     = [];
   bool          _isLoading = false;
   String?       _error;
   int           _page      = 1;
@@ -23,7 +34,7 @@ class RapProvider extends ChangeNotifier {
   String _search        = '';
   int?   _competenciaId;
 
-  RapItem? _detail;
+  RapEntity? _detail;
   bool     _isLoadingDetail = false;
   String?  _detailError;
 
@@ -31,7 +42,7 @@ class RapProvider extends ChangeNotifier {
   bool    _isDeleting = false;
   String? _saveError;
 
-  List<RapItem> get items           => _items;
+  List<RapEntity> get items => _items;
   bool          get isLoading       => _isLoading;
   String?       get error           => _error;
   int           get currentPage     => _page;
@@ -40,7 +51,7 @@ class RapProvider extends ChangeNotifier {
   bool          get hasPrevious     => _hasPrev;
   String        get search          => _search;
   int?          get competenciaId   => _competenciaId;
-  RapItem?      get detail          => _detail;
+  RapEntity?      get detail          => _detail;
   bool          get isLoadingDetail => _isLoadingDetail;
   String?       get detailError     => _detailError;
   bool          get isSaving        => _isSaving;
@@ -54,7 +65,7 @@ class RapProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final PaginatedResponse<RapItem> res = await _repo.list(
+      final PaginatedResponse<RapEntity> res = await _list(
         search:      _search,
         competencia: _competenciaId,
         page:        page,
@@ -92,7 +103,7 @@ class RapProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _detail = await _repo.get(id);
+      _detail = await _get(id);
     } on ApiException catch (e) {
       _detailError = e.message;
     } catch (_) {
@@ -103,12 +114,12 @@ class RapProvider extends ChangeNotifier {
     }
   }
 
-  Future<RapItem?> create(Map<String, dynamic> payload) async {
+  Future<RapEntity?> create(Map<String, dynamic> payload) async {
     _isSaving  = true;
     _saveError = null;
     notifyListeners();
     try {
-      final item = await _repo.create(payload);
+      final item = await _create(payload);
       await loadPage();
       return item;
     } on ApiException catch (e) {
@@ -123,12 +134,12 @@ class RapProvider extends ChangeNotifier {
     }
   }
 
-  Future<RapItem?> update(int id, Map<String, dynamic> payload) async {
+  Future<RapEntity?> update(int id, Map<String, dynamic> payload) async {
     _isSaving  = true;
     _saveError = null;
     notifyListeners();
     try {
-      final item = await _repo.update(id, payload);
+      final item = await _update(id, payload);
       _detail = item;
       await loadPage(page: _page);
       return item;
@@ -148,7 +159,7 @@ class RapProvider extends ChangeNotifier {
     _isDeleting = true;
     notifyListeners();
     try {
-      await _repo.delete(id);
+      await _delete(id);
       _items.removeWhere((e) => e.id == id);
       _total = (_total - 1).clamp(0, 9999);
       notifyListeners();

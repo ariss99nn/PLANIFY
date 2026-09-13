@@ -2,6 +2,7 @@
 
 import '../../../../core/models/paginated_response.dart';
 import '../../domain/entities/ficha_entity.dart';
+import '../../domain/entities/mi_ficha_entity.dart';
 import '../../domain/repositories/ficha_repository.dart';
 import '../../data/models/ficha_request_model.dart';
 import '../datasources/ficha_remote_datasource.dart';
@@ -11,6 +12,9 @@ class FichaRepositoryImpl implements FichaRepository {
 
   FichaRepositoryImpl({FichaRemoteDatasource? datasource})
       : _datasource = datasource ?? FichaRemoteDatasource();
+
+  @override
+  Future<MiFichaEntity> getMiFicha() => _datasource.getMiFicha();
 
   @override
   Future<PaginatedResponse<FichaListEntity>> getFichas({

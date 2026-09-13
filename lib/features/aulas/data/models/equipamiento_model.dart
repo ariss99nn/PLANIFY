@@ -8,6 +8,7 @@ class EquipamientoModel {
   final int cantidad;
   final String estado;
   final String estadoDisplay;
+  final String? imagenUrl;
 
   const EquipamientoModel({
     required this.id,
@@ -15,6 +16,7 @@ class EquipamientoModel {
     required this.cantidad,
     required this.estado,
     required this.estadoDisplay,
+    this.imagenUrl,
   });
 
   factory EquipamientoModel.fromJson(Map<String, dynamic> json) => EquipamientoModel(
@@ -23,6 +25,7 @@ class EquipamientoModel {
         cantidad:      json['cantidad'] as int,
         estado:        json['estado'] as String,
         estadoDisplay: json['estado_display'] as String,
+        imagenUrl:     json['imagen'] as String?,
       );
 
   EquipamientoEntity toEntity() => EquipamientoEntity(
@@ -31,6 +34,7 @@ class EquipamientoModel {
         cantidad:      cantidad,
         estado:        estado,
         estadoDisplay: estadoDisplay,
+        imagenUrl:     imagenUrl,
       );
 }
 
@@ -44,6 +48,7 @@ class EquipamientoDetalleModel {
   final String estado;
   final String estadoDisplay;
   final String? imagenUrl;
+  final int totalAulas;
 
   const EquipamientoDetalleModel({
     required this.id,
@@ -55,6 +60,7 @@ class EquipamientoDetalleModel {
     this.numeroSerie,
     this.fechaAdquisicion,
     this.imagenUrl,
+    this.totalAulas = 0,
   });
 
   factory EquipamientoDetalleModel.fromJson(Map<String, dynamic> json) =>
@@ -68,6 +74,7 @@ class EquipamientoDetalleModel {
         estado:           json['estado'] as String,
         estadoDisplay:    json['estado_display'] as String,
         imagenUrl:        json['imagen'] as String?,
+        totalAulas:       json['total_aulas'] as int? ?? 0,
       );
 
   EquipamientoDetalleEntity toEntity() => EquipamientoDetalleEntity(
@@ -80,6 +87,7 @@ class EquipamientoDetalleModel {
         estado:           estado,
         estadoDisplay:    estadoDisplay,
         imagenUrl:        imagenUrl,
+        totalAulas:       totalAulas,
       );
 }
 
@@ -89,6 +97,7 @@ class EquipamientoResumenModel {
   final int cantidad;
   final String estado;
   final String estadoDisplay;
+  final String? imagenUrl;
 
   const EquipamientoResumenModel({
     required this.id,
@@ -96,6 +105,7 @@ class EquipamientoResumenModel {
     required this.cantidad,
     required this.estado,
     required this.estadoDisplay,
+    this.imagenUrl,
   });
 
   factory EquipamientoResumenModel.fromJson(Map<String, dynamic> json) =>
@@ -105,6 +115,7 @@ class EquipamientoResumenModel {
         cantidad:      json['cantidad'] as int,
         estado:        json['estado'] as String,
         estadoDisplay: json['estado_display'] as String,
+        imagenUrl:     json['imagen'] as String?,
       );
 
   EquipamientoResumenEntity toEntity() => EquipamientoResumenEntity(
@@ -113,5 +124,6 @@ class EquipamientoResumenModel {
         cantidad:      cantidad,
         estado:        estado,
         estadoDisplay: estadoDisplay,
+        imagenUrl:     imagenUrl,
       );
 }

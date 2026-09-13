@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../core/constants/app_roles.dart';
+import '../../../../../core/widgets/cyber_home_back_button.dart';
 import '../../../../auth/providers/auth_provider.dart';
 import '../../../domain/entities/plan_trimestral_entity.dart';
 import '../../providers/planificacion_provider.dart';
 import '../planificacion_widgets.dart';
-import 'plan_auto_generar_view.dart';
 import 'plan_detail_view.dart';
 import 'plan_form_view.dart';
 
@@ -60,14 +60,6 @@ class _PlanListViewState extends State<PlanListView> {
     _cargar();
   }
 
-  Future<void> _abrirAutoGenerar() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const PlanAutoGenerarView()),
-    );
-    _cargar();
-  }
-
   @override
   Widget build(BuildContext context) {
     final userProvider = context.read<AuthProvider>();
@@ -77,6 +69,7 @@ class _PlanListViewState extends State<PlanListView> {
     return Scaffold(
       backgroundColor: const Color(0xFF06141D),
       appBar: AppBar(
+        leading: const CyberHomeBackButton(),
         backgroundColor: const Color(0xFF06141D),
         title: const Text(
           'Planes Trimestrales',
@@ -97,34 +90,15 @@ class _PlanListViewState extends State<PlanListView> {
         ],
       ),
       floatingActionButton: isManager
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                FloatingActionButton.extended(
-                  heroTag: 'fab_manual',
-                  onPressed:       _abrirFormulario,
-                  backgroundColor: const Color(0xFF0C1E29),
-                  foregroundColor: const Color(0xFFEAFBF4),
-                  icon:            const Icon(Icons.edit_note_rounded, size: 20),
-                  label: const Text(
-                    'Manual',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FloatingActionButton.extended(
-                  heroTag: 'fab_auto',
-                  onPressed:       _abrirAutoGenerar,
-                  backgroundColor: const Color(0xFF35F58A),
-                  foregroundColor: Colors.black,
-                  icon:            const Icon(Icons.bolt_rounded),
-                  label: const Text(
-                    'Generar automáticamente',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
+          ? FloatingActionButton.extended(
+              onPressed:       _abrirFormulario,
+              backgroundColor: const Color(0xFF35F58A),
+              foregroundColor: Colors.black,
+              icon:            const Icon(Icons.add),
+              label: const Text(
+                'Nuevo plan',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             )
           : null,
       body: Column(
@@ -163,7 +137,6 @@ class _PlanListViewState extends State<PlanListView> {
                   return _EmptyState(
                     isManager: isManager,
                     onCreate:  _abrirFormulario,
-                    onAutoGenerate: _abrirAutoGenerar,
                   );
                 }
 
@@ -264,13 +237,8 @@ class _FiltroEstado extends StatelessWidget {
 class _EmptyState extends StatelessWidget {
   final bool         isManager;
   final VoidCallback onCreate;
-  final VoidCallback onAutoGenerate;
 
-  const _EmptyState({
-    required this.isManager,
-    required this.onCreate,
-    required this.onAutoGenerate,
-  });
+  const _EmptyState({required this.isManager, required this.onCreate});
 
   @override
   Widget build(BuildContext context) {
@@ -297,7 +265,7 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               isManager
-                  ? 'Genera el primer plan automáticamente para comenzar.'
+                  ? 'Crea el primer plan para comenzar.'
                   : 'Aún no hay planes asignados.',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -307,20 +275,10 @@ class _EmptyState extends StatelessWidget {
             ),
             if (isManager) ...[
               const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: onAutoGenerate,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF35F58A),
-                  foregroundColor: Colors.black,
-                ),
-                icon:  const Icon(Icons.bolt_rounded, size: 18),
-                label: const Text('Generar automáticamente'),
-              ),
-              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: onCreate,
                 icon:      const Icon(Icons.add, size: 18),
-                label:     const Text('Crear manualmente'),
+                label:     const Text('Crear plan'),
               ),
             ],
           ],

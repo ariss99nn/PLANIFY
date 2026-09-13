@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_roles.dart';
 import '../../../../core/theme/theme.dart';
+import '../../../../core/widgets/cyber_home_back_button.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../providers/aula_provider.dart';
 import '../providers/bloque_provider.dart';
@@ -46,6 +47,7 @@ class _AulasGestionScreenState extends State<AulasGestionScreen>
 
     return Scaffold(
       appBar: AppBar(
+        leading: const CyberHomeBackButton(),
         title: const Text(
           'GESTIÓN',
           style: TextStyle(letterSpacing: 2.5, fontWeight: FontWeight.w700),

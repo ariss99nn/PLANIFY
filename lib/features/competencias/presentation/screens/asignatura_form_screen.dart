@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/models/asignatura_model.dart';
+import '../../domain/entities/asignatura_entity.dart';
 import '../providers/asignatura_provider.dart';
 import '../../competencia_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../programa/presentation/providers/modulo_provider.dart';
 
 class AsignaturaFormScreen extends StatefulWidget {
-  final AsignaturaItem? existing;
+  final AsignaturaEntity? existing;
 
   const AsignaturaFormScreen({super.key, this.existing});
 
@@ -48,8 +48,8 @@ class _AsignaturaFormScreenState extends State<AsignaturaFormScreen> {
     _orden          = TextEditingController(
         text: e != null ? '${e.orden}' : '');
     if (e != null) {
-      _tipo     = e.tipo;
-      _estado   = e.estado;
+      _tipo     = e.tipo.value;
+      _estado   = e.estado.value;
       _moduloId = e.moduloId;
     }
 

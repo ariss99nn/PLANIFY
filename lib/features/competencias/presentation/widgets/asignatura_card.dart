@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../competencia_theme.dart';
-import '../../data/models/asignatura_model.dart';
+import '../../domain/entities/asignatura_entity.dart';
 
 class AsignaturaCard extends StatelessWidget {
-  final AsignaturaItem item;
+  final AsignaturaEntity item;
   final VoidCallback?  onTap;
 
   const AsignaturaCard({super.key, required this.item, this.onTap});

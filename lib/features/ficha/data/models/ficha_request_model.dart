@@ -10,8 +10,12 @@ String _fmtDate(DateTime d) =>
 /// Nota: 'horas_semanales_objetivo', 'trimestre' y 'fecha_finalizacion' ya
 /// NO se envían al crear una ficha — el backend los calcula automáticamente
 /// a partir de las horas del programa/versión y su nivel de formación.
+/// MODIFICACIÓN (Módulo 1 - Fichas): 'codigo_ficha' tampoco se envía —
+/// antes lo escribía el usuario a mano; ahora lo genera el servidor
+/// siguiendo el patrón numérico del SENA (ver
+/// ficha_calculo_service.generar_codigo_ficha_unico). Cualquier valor que
+/// se mandara aquí quedaría ignorado por el backend de todos modos.
 class FichaCreateRequest {
-  final String codigoFicha;
   final int versionId;
   final String jornada;
   final int numeroEstudiantesEstimado;
@@ -22,7 +26,6 @@ class FichaCreateRequest {
   final DateTime? fechaInicio;
 
   const FichaCreateRequest({
-    required this.codigoFicha,
     required this.versionId,
     required this.jornada,
     required this.numeroEstudiantesEstimado,
@@ -34,7 +37,6 @@ class FichaCreateRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'codigo_ficha':                codigoFicha,
         'version':                     versionId,
         'jornada':                     jornada,
         'numero_estudiantes_estimado': numeroEstudiantesEstimado,

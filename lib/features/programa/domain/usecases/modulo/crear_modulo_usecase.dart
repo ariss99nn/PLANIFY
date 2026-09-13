@@ -9,7 +9,7 @@ class CrearModuloUseCase {
   Future<ModuloEntity> call({
     required int versionId,
     required String nombre,
-    required int orden,
+    int? orden,
     required int horasLectivas,
     required int horasPracticas,
     String descripcion = '',

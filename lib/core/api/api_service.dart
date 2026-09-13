@@ -33,7 +33,7 @@ class ApiService {
   /// Hook opcional: se invoca cada vez que un refresh silencioso (401 →
   /// /auth/refresh/) obtiene un access token nuevo. Permite a otras capas
   /// (p.ej. AuthProvider) enterarse y propagar el token fresco a consumidores
-  /// como el WebSocket de notificaciones.
+  /// como el polling de notificaciones.
   static void Function(String newAccessToken)? onTokenRefreshed;
 
   static void configure({String? baseUrl}) {
@@ -191,14 +191,24 @@ class ApiService {
 
   // ── DELETE ───────────────────────────────────────────────────────────────
 
-  static Future<dynamic> delete(String endpoint, {String? token}) async {
+  static Future<dynamic> delete(
+    String endpoint, {
+    Map<String, dynamic>? data,
+    String? token,
+  }) async {
     final uri = _buildUri(endpoint);
-    final response = await http.delete(uri, headers: _headers(token: token));
+    final body = data != null ? jsonEncode(data) : null;
+    final response = await http.delete(
+      uri,
+      headers: _headers(token: token),
+      body: body,
+    );
 
     if (response.statusCode == 401 && token != null) {
       return _retry((newToken) => http.delete(
             uri,
             headers: _headers(token: newToken),
+            body: body,
           ));
     }
 

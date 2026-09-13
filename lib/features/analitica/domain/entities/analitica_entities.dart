@@ -30,6 +30,33 @@ class SnapshotProgramaEntity {
   });
 }
 
+class AnalisisIAEntity {
+  final DateTime fechaSnapshot;
+  final int snapshotsAnalizados;
+  final String analisis;
+  final List<AnomaliaEntity> anomalias;
+  final List<AnomaliaEntity> mejoras;
+
+  const AnalisisIAEntity({
+    required this.fechaSnapshot,
+    required this.snapshotsAnalizados,
+    required this.analisis,
+    required this.anomalias,
+    this.mejoras = const [],
+  });
+}
+
+class AnomaliaEntity {
+  final String campo;
+  final String etiqueta;
+  final num valorActual;
+
+  const AnomaliaEntity({
+    required this.campo,
+    required this.etiqueta,
+    required this.valorActual,
+  });
+}
 class AlertaCriticaEntity {
   final int id;
   final String descripcion;

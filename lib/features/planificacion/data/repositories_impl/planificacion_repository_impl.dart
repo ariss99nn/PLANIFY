@@ -81,18 +81,8 @@ class PlanificacionRepositoryImpl implements PlanificacionRepository {
   }
 
   @override
-  Future<ResultadoAutoGeneracion> autoGenerarPlan({
-    required int      fichaId,
-    required int      trimestre,
-    DateTime?         fechaInicio,
-    DateTime?         fechaFin,
-  }) async {
-    final model = await _ds.autoGenerarPlan(
-      fichaId:     fichaId,
-      trimestre:   trimestre,
-      fechaInicio: fechaInicio,
-      fechaFin:    fechaFin,
-    );
+  Future<ResultadoGenerarHorario> regenerarHorario(int planId) async {
+    final model = await _ds.regenerarHorario(planId);
     return model.toEntity();
   }
 

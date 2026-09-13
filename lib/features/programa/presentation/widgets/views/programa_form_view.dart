@@ -25,6 +25,10 @@ class _ProgramaFormViewState extends State<ProgramaFormView> {
   final _horasPracticasController = TextEditingController();
   final _trimestresTotalesController = TextEditingController(text: '6');
   final _trimestresCadenaController = TextEditingController();
+  // MODIFICACIÓN (Módulo 7): override opcional de trimestres de etapa
+  // productiva. Vacío = usa el preset SENA del nivel
+  // (Programa.trimestres_productivos_efectivos en el backend).
+  final _trimestresProductivosController = TextEditingController();
 
   ProgramaNivel _nivel = ProgramaNivel.tecnico;
   ProgramaEstado _estado = ProgramaEstado.activo;
@@ -51,8 +55,12 @@ class _ProgramaFormViewState extends State<ProgramaFormView> {
     if (!_horasEditadasManualmente) {
       if (preset.horasLectivas != null) {
         _horasLectivasController.text = '${preset.horasLectivas}';
+      } else if (preset.horasLectivasSugerida != null) {
+        // MODIFICACIÓN: usar la duración más común según la fuente
+        // oficial (Curso Corto: 40 h) en vez del punto medio del rango
+        // (40-80 h -> 60 h), que en la práctica casi nadie usa.
+        _horasLectivasController.text = '${preset.horasLectivasSugerida}';
       } else if (preset.horasLectivasMin != null && preset.horasLectivasMax != null) {
-        // Curso corto: sugerimos el punto medio del rango permitido.
         final medio = ((preset.horasLectivasMin! + preset.horasLectivasMax!) / 2).round();
         _horasLectivasController.text = '$medio';
       }
@@ -97,6 +105,7 @@ class _ProgramaFormViewState extends State<ProgramaFormView> {
     _horasPracticasController.dispose();
     _trimestresTotalesController.dispose();
     _trimestresCadenaController.dispose();
+    _trimestresProductivosController.dispose();
     super.dispose();
   }
 
@@ -107,6 +116,8 @@ class _ProgramaFormViewState extends State<ProgramaFormView> {
     _horasPracticasController.text = '${p.horasPracticas}';
     _trimestresTotalesController.text = '${p.trimestresTotales}';
     _trimestresCadenaController.text = p.trimestresCadena?.toString() ?? '';
+    _trimestresProductivosController.text =
+        p.trimestresProductivos?.toString() ?? '';
     _nivel = p.nivel;
     _estado = p.estado;
     _tipoFormacion = p.tipoFormacion;
@@ -124,6 +135,11 @@ class _ProgramaFormViewState extends State<ProgramaFormView> {
     final trimestresCadena = _tipoFormacion == ProgramaTipoFormacion.cadenaFormacion
         ? int.tryParse(_trimestresCadenaController.text.trim())
         : null;
+    // Curso Corto no tiene etapa productiva (siempre 0 en PRESETS), así
+    // que el override no aplica y el campo queda oculto en el formulario.
+    final trimestresProductivos = _esCursoCorto
+        ? null
+        : int.tryParse(_trimestresProductivosController.text.trim());
 
     final result = widget.isEditing
         ? await provider.update(
@@ -137,6 +153,7 @@ class _ProgramaFormViewState extends State<ProgramaFormView> {
             trimestresTotales: int.parse(_trimestresTotalesController.text.trim()),
             tipoFormacion: _tipoFormacion,
             trimestresCadena: trimestresCadena,
+            trimestresProductivos: trimestresProductivos,
           )
         : await provider.create(
             nombre: _nombreController.text.trim(),
@@ -148,6 +165,7 @@ class _ProgramaFormViewState extends State<ProgramaFormView> {
             trimestresTotales: int.parse(_trimestresTotalesController.text.trim()),
             tipoFormacion: _tipoFormacion,
             trimestresCadena: trimestresCadena,
+            trimestresProductivos: trimestresProductivos,
           );
 
     if (result != null && mounted) Navigator.pop(context, result);
@@ -345,6 +363,24 @@ class _ProgramaFormViewState extends State<ProgramaFormView> {
                       },
                     ),
                   ],
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _trimestresProductivosController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Trimestres etapa productiva (opcional)',
+                      helperText: 'Vacío usa el estándar SENA del nivel '
+                          '(${ProgramaPreset.byNivel[_nivel]?.trimestresProductivos ?? 0} '
+                          'trimestres).',
+                    ),
+                    validator: (v) {
+                      final text = v?.trim() ?? '';
+                      if (text.isEmpty) return null;
+                      final n = int.tryParse(text);
+                      if (n == null || n < 0) return 'Ingresa un número válido.';
+                      return null;
+                    },
+                  ),
                 ],
                 const SizedBox(height: 28),
                 ElevatedButton(
