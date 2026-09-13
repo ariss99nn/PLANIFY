@@ -1,0 +1,5 @@
+.vscode
+mi_entorno
+.venv/
+.claude/
+*.log
